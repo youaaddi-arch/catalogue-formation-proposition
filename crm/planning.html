@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning & RH — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Planning & RH Interne</span>
+      <span class="topbar-sub">Formateurs, salariés, intervenants — Avril 2026</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm">📥 Export paie</button>
+      <button class="btn btn-gold btn-sm" onclick="openModal('modal-add')">+ Ajouter formateur</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- KPIs -->
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+      <div class="stat-card">
+        <div class="s-icon blue">👨‍🏫</div>
+        <div class="s-label">Formateurs actifs</div>
+        <div class="s-value">6</div>
+        <div class="s-change flat">3 CDI · 2 Indép. · 1 CDD</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon gold">⏱</div>
+        <div class="s-label">Heures mars (total)</div>
+        <div class="s-value">415</div>
+        <div class="s-change up">↑ +18 vs février</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon green">✅</div>
+        <div class="s-label">Taux remplissage</div>
+        <div class="s-value">87%</div>
+        <div class="s-change flat">Capacité formateurs</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon red">⚠</div>
+        <div class="s-label">Alertes dépassement</div>
+        <div class="s-value" style="color:var(--danger);">0</div>
+        <div class="s-change flat">Aucun dépassement</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('formateurs',this)">Formateurs</button>
+      <button class="tab-btn" onclick="switchTab('calendrier',this)">Calendrier hebdo</button>
+      <button class="tab-btn" onclick="switchTab('heures',this)">Suivi heures</button>
+    </div>
+
+    <!-- Tab: Formateurs -->
+    <div id="tab-formateurs">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;" id="formateurs-grid"></div>
+    </div>
+
+    <!-- Tab: Calendrier -->
+    <div id="tab-calendrier" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Semaine du 31 mars — 4 avril 2026</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm">◀ Semaine précédente</button>
+            <button class="btn btn-outline btn-sm">Semaine suivante ▶</button>
+          </div>
+        </div>
+        <div class="card-body" style="overflow-x:auto;">
+          <table style="min-width:800px;">
+            <thead>
+              <tr>
+                <th style="width:150px;">Formateur</th>
+                <th>Lundi 31/03</th><th>Mardi 01/04</th><th>Mercredi 02/04</th><th>Jeudi 03/04</th><th>Vendredi 04/04</th>
+              </tr>
+            </thead>
+            <tbody id="calendar-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Heures -->
+    <div id="tab-heures" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Heures mars 2026 par formateur</span></div>
+          <div class="card-body"><canvas id="chart-heures" style="height:250px;"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Export mensuel paie</span></div>
+          <div class="card-body">
+            <div class="alert alert-success"><span>✅</span> Récapitulatif mars 2026 prêt · Export automatique le 28/03</div>
+            <div id="heures-table-wrap"></div>
+            <div style="margin-top:14px;display:flex;gap:8px;">
+              <button class="btn btn-primary btn-sm">📥 Exporter CSV paie</button>
+              <button class="btn btn-outline btn-sm">📧 Envoyer aux formateurs</button>
+              <button class="btn btn-outline btn-sm">📊 Bilan PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal: Ajouter formateur -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Ajouter un formateur</span>
+      <button class="btn-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prénom</label><input class="form-control"></div>
+        <div class="form-group"><label class="form-label">Nom</label><input class="form-control"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Spécialité / Matière(s)</label><input class="form-control" placeholder="Commerce, Management…"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Entité principale</label>
+          <select class="form-control">
+            <option>DBS Paris</option><option>PNBS</option><option>PNFF</option>
+            <option>ORCEA</option><option>PNFB Paris</option><option>PBA Paris</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type de contrat</label>
+          <select class="form-control">
+            <option>CDI</option><option>CDD</option><option>Indépendant</option><option>Vacation</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Volume horaire mensuel</label><input class="form-control" type="number" placeholder="70"></div>
+        <div class="form-group"><label class="form-label">Taux horaire (€)</label><input class="form-control" type="number" placeholder="55" style=""></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email</label><input class="form-control" type="email"></div>
+        <div class="form-group"><label class="form-label">Téléphone</label><input class="form-control"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-add')">Ajouter & envoyer contrat</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('planning');
+
+function switchTab(tab, btn) {
+  ['formateurs','calendrier','heures'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab === 'heures') renderHeuresChart();
+}
+
+// Formateurs grid
+document.getElementById('formateurs-grid').innerHTML = PLANNING.map(p => {
+  const pct = Math.round(p.heures_mois / p.heures_contrat * 100);
+  const over = pct > 100;
+  return `
+  <div class="card">
+    <div class="card-body" style="padding:16px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div class="avatar" style="background:${p.color};width:42px;height:42px;font-size:16px;">${p.name.split(' ').map(w=>w[0]).join('').substring(0,2)}</div>
+        <div>
+          <div style="font-weight:700;font-size:14px;">${p.name}</div>
+          <div style="font-size:12px;color:var(--muted);">${p.role}</div>
+        </div>
+        <span class="ebadge ${entityCss(p.entity)}" style="margin-left:auto;">${entityName(p.entity)}</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <span class="badge badge-${p.type==='CDI'?'success':p.type==='CDD'?'info':'muted'}">${p.type}</span>
+        ${over ? '<span class="badge badge-danger">⚠ Dépassement</span>' : ''}
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Heures mars : <strong style="color:var(--text);">${p.heures_mois}h</strong> / ${p.heures_contrat}h contractualisées</div>
+      <div class="prog"><div class="prog-fill ${over?'red':pct>85?'':''}" style="width:${Math.min(pct,100)}%;background:${p.color};"></div></div>
+      <div style="font-size:11px;margin-top:4px;color:${over?'var(--danger)':'var(--muted)'};">${pct}% ${over?'— DÉPASSEMENT':''}</div>
+      <div style="display:flex;gap:6px;margin-top:12px;">
+        <button class="btn btn-outline btn-xs" style="flex:1;">📅 Planning</button>
+        <button class="btn btn-outline btn-xs" style="flex:1;">📥 Exporter heures</button>
+        <button class="btn btn-outline btn-xs">✉️</button>
+      </div>
+    </div>
+  </div>`;
+}).join('');
+
+// Calendar
+const sessions = {
+  'Claire Dubois':   ['Commerce Niv.4 9h-12h','','Commerce Niv.5 14h-17h','NTC 9h-12h',''],
+  'Marc Lefebvre':   ['','Bâtiment 8h-12h','','Bâtiment 8h-12h','Bâtiment 8h-11h'],
+  'Aicha Benali':    ['Commerce Niv.4 9h-17h','','','Commerce Niv.5 9h-13h','Commerce 14h-17h'],
+  'Thierry Garnier': ['','Cuisine 8h-16h','Cuisine 8h-16h','','Cuisine 8h-13h'],
+  'Julie Morel':     ['Petite Enf. 9h-17h','','Petite Enf. 9h-17h','',''],
+  'Karim Oualid':    ['','Management 9h-17h','','Management 9h-12h','Management 14h-17h'],
+};
+
+document.getElementById('calendar-body').innerHTML = PLANNING.map(p => `
+  <tr>
+    <td style="font-weight:600;font-size:12.5px;">${p.name}</td>
+    ${(sessions[p.name]||['','','','','']).map(s => `
+      <td style="padding:8px;font-size:11.5px;${s?`background:${p.color}1a;border-left:2px solid ${p.color};`:''}">
+        ${s || '<span style="color:var(--border);">—</span>'}
+      </td>
+    `).join('')}
+  </tr>
+`).join('');
+
+// Heures table
+document.getElementById('heures-table-wrap').innerHTML = `
+<table style="width:100%;margin-top:12px;">
+  <thead><tr><th>Formateur</th><th>Heures</th><th>Contrat</th><th>Taux</th><th>Montant</th></tr></thead>
+  <tbody>
+    ${PLANNING.map(p => {
+      const taux = p.type === 'Indépendant' ? 55 : null;
+      return `<tr>
+        <td style="font-weight:500;">${p.name}</td>
+        <td>${p.heures_mois}h</td>
+        <td><span class="badge badge-${p.type==='CDI'?'success':p.type==='CDD'?'info':'muted'}">${p.type}</span></td>
+        <td>${taux ? taux + ' €/h' : '—'}</td>
+        <td style="font-weight:700;">${taux ? fmtMoney(p.heures_mois * taux) : 'Salaire mensuel'}</td>
+      </tr>`;
+    }).join('')}
+  </tbody>
+</table>`;
+
+let chartHeures = null;
+function renderHeuresChart() {
+  if (chartHeures) return;
+  chartHeures = new Chart(document.getElementById('chart-heures'), {
+    type: 'bar',
+    data: {
+      labels: PLANNING.map(p => p.name.split(' ')[0]),
+      datasets: [
+        { label: 'Heures réalisées', data: PLANNING.map(p => p.heures_mois), backgroundColor: PLANNING.map(p => p.color), borderRadius: 5 },
+        { label: 'Heures contrat',   data: PLANNING.map(p => p.heures_contrat), backgroundColor: 'rgba(0,0,0,0.08)', borderRadius: 5 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top', labels: { font:{size:11} } } },
+      scales: {
+        y: { beginAtZero: true, grid: { color:'#F0EDE8' }, ticks: { font:{size:11} } },
+        x: { grid: { display:false }, ticks: { font:{size:11} } }
+      }
+    }
+  });
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pipeline Candidats — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Pipeline Candidats</span>
+      <span class="topbar-sub">19 étapes — Parcours complet</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="toggleView('table')">📋 Liste</button>
+      <button class="btn btn-outline btn-sm" onclick="toggleView('kanban')">🗂 Kanban</button>
+      <button class="btn btn-gold btn-sm" onclick="openModal('modal-add')">+ Nouveau candidat</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Filtres -->
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" id="search-cand" placeholder="Rechercher un candidat…" oninput="filterCandidates()" style="padding-left:32px;min-width:220px;">
+      </div>
+      <select class="form-control" id="f-entity" onchange="filterCandidates()">
+        <option value="">Toutes entités</option>
+        <option value="pnff">PNFF</option><option value="dbs">DBS Paris</option>
+        <option value="pnbs">PNBS</option><option value="orcea">ORCEA</option>
+        <option value="pnfb">PNFB Paris</option><option value="pba">PBA Paris</option>
+      </select>
+      <select class="form-control" id="f-stage" onchange="filterCandidates()">
+        <option value="">Toutes étapes</option>
+        <option value="s1">Candidature reçue</option>
+        <option value="s8">Éligible</option>
+        <option value="s9">Matching</option>
+        <option value="s13">Placé</option>
+        <option value="s14">Contrat signé</option>
+        <option value="s15">En formation</option>
+      </select>
+      <select class="form-control" id="f-persona" onchange="filterCandidates()">
+        <option value="">Tous profils</option>
+        <option value="C1">C1 — Primo-entrant</option>
+        <option value="C2">C2 — Reconversion</option>
+        <option value="C3">C3 — Diplômant</option>
+      </select>
+      <span id="cand-count" class="badge badge-muted">12 candidats</span>
+    </div>
+
+    <!-- Vue Kanban (colonnes clés) -->
+    <div id="view-kanban">
+      <div class="alert alert-info" style="margin-bottom:14px;">
+        <span>ℹ️</span> Vue kanban — 8 étapes clés affichées. Cliquer sur une carte pour voir les détails complets.
+      </div>
+      <div class="kanban-board" id="kanban-board"></div>
+    </div>
+
+    <!-- Vue Liste -->
+    <div id="view-table" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="table-title">Tous les candidats</span>
+          <button class="btn btn-outline btn-sm">📥 Exporter CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidat</th>
+                <th>Entité</th>
+                <th>Formation</th>
+                <th>Étape</th>
+                <th>Score</th>
+                <th>Docs</th>
+                <th>Conseiller</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="cand-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal: Détail candidat -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-detail-title">Fiche candidat</span>
+      <button class="btn-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-detail-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Nouveau candidat -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Nouveau candidat</span>
+      <button class="btn-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prénom</label><input class="form-control" placeholder="Prénom"></div>
+        <div class="form-group"><label class="form-label">Nom</label><input class="form-control" placeholder="Nom"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email</label><input class="form-control" type="email" placeholder="email@exemple.com"></div>
+        <div class="form-group"><label class="form-label">Téléphone</label><input class="form-control" placeholder="06 XX XX XX XX"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Entité</label>
+          <select class="form-control">
+            <option value="">Sélectionner…</option>
+            <option>PNFF</option><option>DBS Paris</option><option>PNBS</option>
+            <option>ORCEA</option><option>PNFB Paris</option><option>PBA Paris</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Persona</label>
+          <select class="form-control">
+            <option>C1 — Primo-entrant (16-25 ans)</option>
+            <option>C2 — Reconversion (25-45 ans)</option>
+            <option>C3 — Diplômant (Bac+2 à Bac+5)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Formation souhaitée</label>
+        <select class="form-control" id="add-formation">
+          <option value="">Sélectionner une formation…</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Ville</label><input class="form-control" placeholder="Paris, Lyon…"></div>
+        <div class="form-group">
+          <label class="form-label">Source</label>
+          <select class="form-control">
+            <option>Indeed / ATS</option><option>Formulaire web</option>
+            <option>France Travail</option><option>Mission Locale</option>
+            <option>Bouche-à-oreille</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Conseiller dédié</label>
+        <select class="form-control">
+          <option>Sophie M.</option><option>Thomas B.</option><option>Marie L.</option>
+          <option>Karim D.</option><option>Alex P.</option><option>Pierre G.</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-add')">✉️ Créer & envoyer email bienvenue</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('candidats');
+
+// Populate formation select
+const addForm = document.getElementById('add-formation');
+FORMATIONS.forEach(f => {
+  const o = document.createElement('option');
+  o.value = f.id;
+  o.textContent = `${entityName(f.entity)} — ${f.name}`;
+  addForm.appendChild(o);
+});
+
+let currentView = 'kanban';
+let filteredCands = [...CANDIDATES];
+
+function toggleView(v) {
+  currentView = v;
+  document.getElementById('view-kanban').style.display = v === 'kanban' ? '' : 'none';
+  document.getElementById('view-table').style.display  = v === 'table'  ? '' : 'none';
+  if (v === 'table') renderTable();
+  else renderKanban();
+}
+
+function filterCandidates() {
+  const q    = document.getElementById('search-cand').value.toLowerCase();
+  const ent  = document.getElementById('f-entity').value;
+  const stg  = document.getElementById('f-stage').value;
+  const pers = document.getElementById('f-persona').value;
+
+  filteredCands = CANDIDATES.filter(c => {
+    const name = `${c.prenom} ${c.nom} ${c.email} ${c.ville}`.toLowerCase();
+    return (!q || name.includes(q))
+      && (!ent  || c.entity  === ent)
+      && (!stg  || c.stage   === stg)
+      && (!pers || c.persona === pers);
+  });
+  document.getElementById('cand-count').textContent = filteredCands.length + ' candidat(s)';
+  if (currentView === 'kanban') renderKanban();
+  else renderTable();
+}
+
+// Kanban: show 8 key stages
+const KANBAN_STAGES = ['s1','s3','s7','s8','s9','s11','s13','s15'];
+
+function renderKanban() {
+  const board = document.getElementById('kanban-board');
+  board.innerHTML = KANBAN_STAGES.map(sid => {
+    const stage = CANDIDATE_STAGES.find(s => s.id === sid);
+    const cards = filteredCands.filter(c => c.stage === sid);
+    return `
+    <div class="kanban-col">
+      <div class="kanban-col-header">
+        <span class="kanban-col-title">${stage.step}. ${stage.label}</span>
+        <span class="kanban-count">${cards.length}</span>
+      </div>
+      ${cards.map(c => {
+        const f = FORMATIONS.find(x => x.id === c.formation);
+        const docsRatio = Math.round(c.docs_ok / c.docs_total * 100);
+        const docsColor = docsRatio === 100 ? 'green' : docsRatio >= 70 ? '' : 'red';
+        return `
+        <div class="kanban-card" onclick="openDetail('${c.id}')">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <div class="avatar" style="width:26px;height:26px;font-size:10px;background:var(--navy);">${initials(c.prenom,c.nom)}</div>
+            <span class="kanban-card-name">${c.prenom} ${c.nom}</span>
+          </div>
+          <div class="kanban-card-meta">
+            <span class="ebadge ${entityCss(c.entity)}">${entityName(c.entity)}</span>
+            <span style="margin-top:3px;">${f ? f.name.substring(0,28) + (f.name.length>28?'…':'') : '—'}</span>
+            <span>📍 ${c.ville}</span>
+          </div>
+          <div class="kanban-card-footer">
+            <span style="font-size:11px;color:var(--muted);">${c.score !== null ? '⭐ ' + c.score + '/100' : '⏳ Éval. en attente'}</span>
+            <span style="font-size:11px;color:var(--${docsColor === 'green' ? 'success' : docsColor === 'red' ? 'danger' : 'warning'});">📋 ${c.docs_ok}/${c.docs_total}</span>
+          </div>
+        </div>`;
+      }).join('')}
+      ${cards.length === 0 ? '<div style="text-align:center;padding:16px 0;font-size:12px;color:var(--muted);">Aucun</div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderTable() {
+  const tbody = document.getElementById('cand-table-body');
+  tbody.innerHTML = filteredCands.map(c => {
+    const f = FORMATIONS.find(x => x.id === c.formation);
+    const stageLabel = stageCandLabel(c.stage);
+    const stepNum = CANDIDATE_STAGES.find(s => s.id === c.stage)?.step || '';
+    const docsRatio = Math.round(c.docs_ok / c.docs_total * 100);
+    const docsBadge = docsRatio === 100
+      ? `<span class="badge badge-success">✓ Complet</span>`
+      : docsRatio >= 70
+        ? `<span class="badge badge-warning">${c.docs_ok}/${c.docs_total}</span>`
+        : `<span class="badge badge-danger">${c.docs_ok}/${c.docs_total}</span>`;
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="avatar">${initials(c.prenom,c.nom)}</div>
+          <div>
+            <div style="font-weight:600;">${c.prenom} ${c.nom}</div>
+            <div style="font-size:11px;color:var(--muted);">${c.email}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="ebadge ${entityCss(c.entity)}">${entityName(c.entity)}</span></td>
+      <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${f ? f.name : '—'}</td>
+      <td><span class="badge badge-info" style="font-size:11px;">Ét. ${stepNum} — ${stageLabel}</span></td>
+      <td>${c.score !== null ? `<span style="font-weight:700;">${c.score}</span><span style="color:var(--muted);font-size:11px;">/100</span>` : '<span style="color:var(--muted);">—</span>'}</td>
+      <td>${docsBadge}</td>
+      <td style="font-size:12px;">${c.conseiller}</td>
+      <td style="font-size:12px;color:var(--muted);">${fmtDate(c.created)}</td>
+      <td>
+        <button class="btn btn-outline btn-xs" onclick="openDetail('${c.id}')">Voir</button>
+        <button class="btn btn-ghost btn-xs">📞</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openDetail(id) {
+  const c = CANDIDATES.find(x => x.id === id);
+  if (!c) return;
+  const f = FORMATIONS.find(x => x.id === c.formation);
+  const stage = CANDIDATE_STAGES.find(s => s.id === c.stage);
+  const docsRatio = Math.round(c.docs_ok / c.docs_total * 100);
+
+  document.getElementById('modal-detail-title').textContent = `${c.prenom} ${c.nom} — Fiche candidat`;
+  document.getElementById('modal-detail-body').innerHTML = `
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+          <div class="avatar" style="width:48px;height:48px;font-size:18px;">${initials(c.prenom,c.nom)}</div>
+          <div>
+            <div style="font-size:18px;font-weight:700;">${c.prenom} ${c.nom}</div>
+            <div style="font-size:12px;color:var(--muted);">${c.age} ans — ${c.ville}</div>
+            <span class="ebadge ${entityCss(c.entity)}" style="margin-top:4px;display:inline-block;">${entityName(c.entity)}</span>
+            <span class="badge badge-muted" style="margin-left:4px;">Persona ${c.persona}</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">📧 Email</span> ${c.email}</div>
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">📞 Tél.</span> ${c.tel}</div>
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">🎓 Formation</span> ${f ? f.name : '—'}</div>
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">🤝 Conseiller</span> ${c.conseiller}</div>
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">📅 Créé le</span> ${fmtDate(c.created)}</div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="padding:16px;">
+          <div style="font-weight:600;margin-bottom:12px;">Étape actuelle</div>
+          <div style="font-size:20px;font-weight:800;color:var(--gold);">Étape ${stage?.step}</div>
+          <div style="font-size:14px;color:var(--text);margin-top:2px;">${stage?.label}</div>
+        </div>
+        <div style="margin-top:12px;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Scores évaluation</div>
+          <div style="display:flex;gap:12px;">
+            <div style="flex:1;text-align:center;padding:10px;background:var(--cream);border-radius:var(--radius-sm);">
+              <div style="font-size:22px;font-weight:800;color:${c.score !== null ? (c.score>=80?'var(--success)':c.score>=60?'var(--warning)':'var(--danger)') : 'var(--muted)'};">${c.score !== null ? c.score : '—'}</div>
+              <div style="font-size:10.5px;color:var(--muted);">Test posit. /100</div>
+            </div>
+            <div style="flex:1;text-align:center;padding:10px;background:var(--cream);border-radius:var(--radius-sm);">
+              <div style="font-size:22px;font-weight:800;color:var(--gold);">${c.motiv !== null ? '★'.repeat(c.motiv) + '☆'.repeat(5-c.motiv) : '—'}</div>
+              <div style="font-size:10.5px;color:var(--muted);">Motivation /5</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Complétude dossier (${c.docs_ok}/${c.docs_total} docs)</div>
+          <div class="prog"><div class="prog-fill ${docsRatio===100?'green':docsRatio<60?'red':''}" style="width:${docsRatio}%;"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">${docsRatio}% ${docsRatio<100?`— <a href="documents.html" style="color:var(--gold);">Compléter →</a>`:''}</div>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-weight:600;margin-bottom:12px;">Progression pipeline</div>
+    <div class="step-track">
+      ${CANDIDATE_STAGES.slice(0,10).map(s => {
+        const sNum = parseInt(s.id.replace('s',''));
+        const cNum = parseInt(c.stage.replace('s',''));
+        const cls  = sNum < cNum ? 'done' : sNum === cNum ? 'current' : '';
+        const lineClass = sNum < cNum ? 'done' : '';
+        return `<div class="step-item">
+          <div class="step-dot ${cls}" title="${s.label}">${s.step}</div>
+          ${sNum < 10 ? `<div class="step-line ${lineClass}"></div>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm">📞 Appeler</button>
+      <button class="btn btn-outline btn-sm">📧 Envoyer email</button>
+      <button class="btn btn-outline btn-sm">💬 WhatsApp</button>
+      <button class="btn btn-outline btn-sm">📋 Voir documents</button>
+      <button class="btn btn-gold btn-sm">🤖 Lancer matching</button>
+    </div>
+  `;
+  openModal('modal-detail');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+filterCandidates();
+renderKanban();
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Événements — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Événements & Job Dating</span>
+      <span class="topbar-sub">Organisation automatisée — Invitations & Communication</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-gold btn-sm" onclick="openModal('modal-add')">+ Créer un événement</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Stats événements -->
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+      <div class="stat-card">
+        <div class="s-icon gold">🎪</div>
+        <div class="s-label">Événements prévus</div>
+        <div class="s-value">5</div>
+        <div class="s-change flat">Avril–Mai 2026</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon blue">👤</div>
+        <div class="s-label">Candidats invités</div>
+        <div class="s-value">105</div>
+        <div class="s-change flat">Toutes entités</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon green">🏢</div>
+        <div class="s-label">Entreprises invitées</div>
+        <div class="s-value">34</div>
+        <div class="s-change flat">Partenaires + prospects</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon green">✅</div>
+        <div class="s-label">Taux confirmation moyen</div>
+        <div class="s-value">68%</div>
+        <div class="s-change up">↑ vs 58% en 2025</div>
+      </div>
+    </div>
+
+    <!-- Liste des événements -->
+    <div id="events-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;margin-bottom:24px;"></div>
+
+    <!-- Automatisations liées aux événements -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🤖 Automatisations événements</span>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0;">
+          ${[
+            ['📋 Sélection candidats éligibles', 'Auto — Non placés + profil correspondant'],
+            ['🏢 Sélection entreprises cibles',  'Auto — Partenaires + prospects secteur'],
+            ['📧 Invitations candidats',          'Email + SMS/WhatsApp avec lien confirmation'],
+            ['📧 Invitations entreprises',        'Email personnalisé + argumentaire'],
+            ['🔔 Rappel J-7',                     'Email auto aux deux publics'],
+            ['🔔 Rappel J-1',                     'SMS + WhatsApp aux confirmés'],
+            ['📱 Post LinkedIn',                  'Publication automatique avec visuel'],
+            ['📸 Post Instagram/Story',           'Via Buffer — annonce de l\'événement'],
+            ['📊 Bilan post-événement',           'Email auto avec stats et suites données'],
+          ].map(([t,d])=>`
+            <div style="padding:14px 18px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);">
+              <div style="font-size:13px;font-weight:600;margin-bottom:3px;">${t}</div>
+              <div style="font-size:12px;color:var(--muted);">${d}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal: Créer événement -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Créer un événement</span>
+      <button class="btn-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Type d'événement</label>
+        <select class="form-control">
+          <option>Job Dating</option>
+          <option>Journée d'Information Collective (JIC)</option>
+          <option>Forum Alternance</option>
+          <option>Réunion d'information</option>
+          <option>Networking</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Titre</label><input class="form-control" placeholder="Ex: Job Dating Commerce Mai 2026"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Entité(s)</label>
+          <select class="form-control" multiple style="height:80px;">
+            <option>PNFF</option><option>DBS Paris</option><option>PNBS</option>
+            <option>ORCEA</option><option>PNFB Paris</option><option>PBA Paris</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Formations ciblées</label>
+          <select class="form-control" multiple style="height:80px;" id="ev-formations"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date</label><input class="form-control" type="date"></div>
+        <div class="form-group"><label class="form-label">Horaires</label><input class="form-control" placeholder="09h – 17h"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Lieu</label><input class="form-control" placeholder="Adresse complète ou lien visio"></div>
+      <div class="form-group">
+        <label class="form-label">Communication automatique</label>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;"><input type="checkbox" checked> 📧 Invitations email candidats + entreprises</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;"><input type="checkbox" checked> 💬 SMS/WhatsApp rappel J-7 et J-1</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;"><input type="checkbox" checked> 🔗 Post LinkedIn automatique</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;"><input type="checkbox" checked> 📸 Post Instagram/Story</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-add')">🚀 Créer & lancer automatisations</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Détail événement -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="md-title">Détail événement</span>
+      <button class="btn-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="md-body"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('evenements');
+
+// Populate formations select
+const evForm = document.getElementById('ev-formations');
+FORMATIONS.forEach(f => {
+  const o = document.createElement('option');
+  o.textContent = `${entityName(f.entity)} — ${f.name.substring(0,30)}`;
+  evForm.appendChild(o);
+});
+
+const TYPE_COLORS = { 'Job Dating':'var(--gold)', 'JIC':'var(--info)' };
+
+document.getElementById('events-cards').innerHTML = EVENTS.map(ev => {
+  const date = new Date(ev.date);
+  const isUpcoming = date > new Date();
+  const candRatio = ev.cands_inv > 0 ? Math.round(ev.cands_conf / ev.cands_inv * 100) : 0;
+  const entRatio  = ev.ents_inv  > 0 ? Math.round(ev.ents_conf  / ev.ents_inv  * 100) : 0;
+  return `
+  <div class="card" style="cursor:pointer;" onclick="openDetail('${ev.id}')">
+    <div style="background:${TYPE_COLORS[ev.type]||'var(--navy)'};padding:16px 20px;border-radius:var(--radius-md) var(--radius-md) 0 0;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <span class="badge" style="background:rgba(255,255,255,0.2);color:white;font-size:11px;">${ev.type}</span>
+          <div style="font-size:15px;font-weight:700;color:white;margin-top:6px;">${ev.title}</div>
+        </div>
+        <div style="text-align:center;background:rgba(255,255,255,0.15);padding:8px 12px;border-radius:var(--radius-sm);">
+          <div style="font-size:22px;font-weight:800;color:white;">${date.getDate()}</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.7);text-transform:uppercase;">${date.toLocaleString('fr-FR',{month:'short'})} ${date.getFullYear()}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body" style="padding:16px 20px;">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
+        🕐 ${ev.time} &nbsp;·&nbsp; 📍 ${ev.lieu}
+      </div>
+      <div style="display:flex;gap:16px;margin-bottom:14px;">
+        <div style="flex:1;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">👤 Candidats</div>
+          <div class="prog"><div class="prog-fill ${candRatio===100?'green':''}" style="width:${candRatio}%;"></div></div>
+          <div style="font-size:12px;margin-top:3px;">${ev.cands_conf}/${ev.cands_inv} confirmés</div>
+        </div>
+        ${ev.ents_inv > 0 ? `<div style="flex:1;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">🏢 Entreprises</div>
+          <div class="prog"><div class="prog-fill ${entRatio===100?'green':''}" style="width:${entRatio}%;"></div></div>
+          <div style="font-size:12px;margin-top:3px;">${ev.ents_conf}/${ev.ents_inv} confirmées</div>
+        </div>` : ''}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="ebadge ${entityCss(ev.entity)}">${entityName(ev.entity)}</span>
+        <span class="badge badge-${isUpcoming?'info':'muted'}">${isUpcoming?'⏳ À venir':'✓ Passé'}</span>
+      </div>
+    </div>
+  </div>`;
+}).join('');
+
+function openDetail(id) {
+  const ev = EVENTS.find(e => e.id === id);
+  if (!ev) return;
+  document.getElementById('md-title').textContent = ev.title;
+  document.getElementById('md-body').innerHTML = `
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          <span class="badge badge-gold">${ev.type}</span>
+          <span class="ebadge ${entityCss(ev.entity)}">${entityName(ev.entity)}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">📅 Date</span> ${fmtDate(ev.date)}</div>
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">🕐 Horaires</span> ${ev.time}</div>
+          <div><span style="color:var(--muted);min-width:80px;display:inline-block;">📍 Lieu</span> ${ev.lieu}</div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;gap:12px;">
+          <div style="flex:1;text-align:center;padding:14px;background:var(--info-bg);border-radius:var(--radius-md);">
+            <div style="font-size:28px;font-weight:800;color:var(--info);">${ev.cands_conf}</div>
+            <div style="font-size:11px;color:var(--muted);">Candidats confirmés</div>
+            <div style="font-size:11px;color:var(--muted);">/ ${ev.cands_inv} invités</div>
+          </div>
+          ${ev.ents_inv > 0 ? `<div style="flex:1;text-align:center;padding:14px;background:var(--success-bg);border-radius:var(--radius-md);">
+            <div style="font-size:28px;font-weight:800;color:var(--success);">${ev.ents_conf}</div>
+            <div style="font-size:11px;color:var(--muted);">Entreprises confirmées</div>
+            <div style="font-size:11px;color:var(--muted);">/ ${ev.ents_inv} invitées</div>
+          </div>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-weight:600;margin-bottom:12px;">Automatisations</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;">
+      ${['✅ Invitations candidats envoyées','✅ Invitations entreprises envoyées','✅ Post LinkedIn publié','⏳ Rappel J-7 — programmé','⏳ Rappel J-1 — programmé','⏳ Bilan post-événement — programmé'].map(a=>`
+        <div style="font-size:13px;padding:6px 10px;background:var(--cream);border-radius:var(--radius-sm);">${a}</div>
+      `).join('')}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm">📧 Relancer non-confirmés</button>
+      <button class="btn btn-outline btn-sm">📊 Voir participants</button>
+      <button class="btn btn-gold btn-sm">📸 Publier sur réseaux</button>
+    </div>
+  `;
+  openModal('modal-detail');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+</script>
+</body>
+</html>

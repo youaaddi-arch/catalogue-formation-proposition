@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veille Réglementaire — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Veille Réglementaire</span>
+      <span class="topbar-sub">Surveillance automatique 24/7 — Légifrance · France Compétences · OPCO</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge badge-danger">🔔 2 alertes haute priorité</span>
+      <button class="btn btn-gold btn-sm">📰 Générer newsletter veille</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Stats -->
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+      <div class="stat-card">
+        <div class="s-icon blue">📡</div>
+        <div class="s-label">Sources surveillées</div>
+        <div class="s-value">9</div>
+        <div class="s-change flat">Légifrance · JO · OPCO…</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon red">🚨</div>
+        <div class="s-label">Alertes haute priorité</div>
+        <div class="s-value" style="color:var(--danger);">2</div>
+        <div class="s-change down">Action requise</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon gold">⚠</div>
+        <div class="s-label">Priorité moyenne</div>
+        <div class="s-value" style="color:var(--warning);">2</div>
+        <div class="s-change flat">À surveiller</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon green">✅</div>
+        <div class="s-label">Faible priorité</div>
+        <div class="s-value">2</div>
+        <div class="s-change flat">Pour information</div>
+      </div>
+    </div>
+
+    <!-- Alertes haute priorité -->
+    <div style="margin-bottom:20px;">
+      <div class="sec-header"><span class="sec-title">🚨 Alertes haute priorité</span></div>
+      <div id="high-alerts"></div>
+    </div>
+
+    <!-- Toutes les veilles -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('all',this)">Toutes (${VEILLE.length})</button>
+      <button class="tab-btn" onclick="switchTab('haut',this)">Haute priorité (2)</button>
+      <button class="tab-btn" onclick="switchTab('moyen',this)">Moyenne priorité (2)</button>
+      <button class="tab-btn" onclick="switchTab('sources',this)">Sources surveillées</button>
+    </div>
+
+    <div id="tab-all"><div id="veille-all"></div></div>
+    <div id="tab-haut" style="display:none;"><div id="veille-haut"></div></div>
+    <div id="tab-moyen" style="display:none;"><div id="veille-moyen"></div></div>
+    <div id="tab-sources" style="display:none;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;" id="sources-grid"></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('veille');
+
+function switchTab(tab, btn) {
+  ['all','haut','moyen','sources'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function veilleCard(v) {
+  const impactCls = v.impact === 'haut' ? 'impact-haut' : v.impact === 'moyen' ? 'impact-moyen' : 'impact-faible';
+  const impactLabel = v.impact === 'haut' ? '🔴 HAUTE PRIORITÉ' : v.impact === 'moyen' ? '🟡 Priorité moyenne' : '🟢 Faible';
+  return `
+  <div class="card" style="margin-bottom:12px;${v.impact==='haut'?'border-left:4px solid var(--danger);':''}">
+    <div style="padding:16px 18px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px;">
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px;">${v.title}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="${impactCls}">${impactLabel}</span>
+            <span style="font-size:11px;color:var(--muted);">Source: <strong>${v.source}</strong></span>
+            <span style="font-size:11px;color:var(--muted);">${fmtDate(v.date)}</span>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">${v.resume}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div class="tags">
+          ${v.entities.map(e => e === 'all'
+            ? '<span class="tag">🏛 Toutes entités</span>'
+            : `<span class="ebadge ${entityCss(e)}">${entityName(e)}</span>`
+          ).join(' ')}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-outline btn-xs">📖 Lire la source</button>
+          <button class="btn btn-outline btn-xs">📧 Alerter la direction</button>
+          ${v.impact === 'haut' ? '<button class="btn btn-danger btn-xs">⚡ Traiter en urgence</button>' : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Render alerts
+document.getElementById('high-alerts').innerHTML = VEILLE.filter(v => v.impact === 'haut').map(v => `
+  <div class="alert alert-danger" style="margin-bottom:10px;">
+    <span>🚨</span>
+    <div>
+      <strong>${v.title}</strong> — ${v.source} — ${fmtDate(v.date)}<br>
+      <span style="font-size:12px;">${v.resume}</span>
+    </div>
+    <button class="btn btn-danger btn-sm" style="margin-left:auto;white-space:nowrap;">Voir →</button>
+  </div>
+`).join('');
+
+document.getElementById('veille-all').innerHTML  = VEILLE.map(veilleCard).join('');
+document.getElementById('veille-haut').innerHTML = VEILLE.filter(v=>v.impact==='haut').map(veilleCard).join('');
+document.getElementById('veille-moyen').innerHTML= VEILLE.filter(v=>v.impact==='moyen').map(veilleCard).join('');
+
+const sources = [
+  { name:'Légifrance',         freq:'Quotidien', last:'2026-03-30', type:'Textes de loi, décrets' },
+  { name:'Journal Officiel',   freq:'Quotidien', last:'2026-03-30', type:'Publications officielles' },
+  { name:'France Compétences', freq:'Hebdomadaire',last:'2026-03-25',type:'RNCP, certifications' },
+  { name:'Ministère du Travail',freq:'Hebdomadaire',last:'2026-03-24',type:'Circulaires, réformes' },
+  { name:'AKTO',               freq:'Hebdomadaire',last:'2026-03-22',type:'Barèmes, priorités' },
+  { name:'OCAPIAT',            freq:'Hebdomadaire',last:'2026-03-20',type:'Barèmes HCR, Propreté' },
+  { name:'ATLAS',              freq:'Hebdomadaire',last:'2026-03-21',type:'Barèmes Commerce, Services' },
+  { name:'Centre Inffo',       freq:'Quotidien', last:'2026-03-30', type:'Actualités formation pro' },
+  { name:'Urssaf / DSS',       freq:'Mensuel',   last:'2026-03-01', type:'Cotisations, exonérations' },
+];
+
+document.getElementById('sources-grid').innerHTML = sources.map(s => `
+  <div class="card">
+    <div class="card-body" style="padding:14px 16px;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px;">📡 ${s.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${s.type}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;">
+        <span class="badge badge-success">● Actif</span>
+        <span style="color:var(--muted);">Fréquence: ${s.freq}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Dernière vérification: ${fmtDate(s.last)}</div>
+    </div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>

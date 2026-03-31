@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pipeline Entreprises — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Pipeline Entreprises</span>
+      <span class="topbar-sub">17 étapes — Relation commerciale B2B</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="toggleView('table')">📋 Liste</button>
+      <button class="btn btn-outline btn-sm" onclick="toggleView('kanban')">🗂 Kanban</button>
+      <button class="btn btn-gold btn-sm" onclick="openModal('modal-add')">+ Nouvelle entreprise</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Alerte maître d'apprentissage -->
+    <div class="alert alert-warning">
+      <span>⚠️</span>
+      <div><strong>Règle légale</strong> — Un maître d'apprentissage ne peut encadrer que 2 apprentis simultanément. Le système vérifie automatiquement cette limite lors de chaque nouveau placement.</div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" id="search-ent" placeholder="Rechercher une entreprise…" oninput="filterCompanies()" style="padding-left:32px;min-width:220px;">
+      </div>
+      <select class="form-control" id="f-sector" onchange="filterCompanies()">
+        <option value="">Tous secteurs</option>
+        <option>Commerce</option><option>Hôtellerie</option><option>Bâtiment</option>
+        <option>Propreté</option><option>Petite Enfance</option><option>Esthétique</option>
+      </select>
+      <select class="form-control" id="f-stage" onchange="filterCompanies()">
+        <option value="">Toutes étapes</option>
+        <option value="e1">Détection</option>
+        <option value="e5">Besoin identifié</option>
+        <option value="e8">Profils envoyés</option>
+        <option value="e12">Apprenant retenu</option>
+        <option value="e15">Partenaire actif</option>
+        <option value="e17">Upsell</option>
+      </select>
+      <select class="form-control" id="f-size" onchange="filterCompanies()">
+        <option value="">Toutes tailles</option>
+        <option>1-9</option><option>10-49</option><option>50-99</option>
+        <option>100-499</option><option>500+</option>
+      </select>
+      <span id="ent-count" class="badge badge-muted">10 entreprises</span>
+    </div>
+
+    <!-- Vue Kanban -->
+    <div id="view-kanban">
+      <div class="kanban-board" id="kanban-board"></div>
+    </div>
+
+    <!-- Vue Liste -->
+    <div id="view-table" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Toutes les entreprises</span>
+          <button class="btn btn-outline btn-sm">📥 Exporter CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Entreprise</th>
+                <th>Secteur</th>
+                <th>Taille</th>
+                <th>Ville</th>
+                <th>Contact</th>
+                <th>Étape</th>
+                <th>Alternants actifs</th>
+                <th>Conseiller</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ent-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal: Détail entreprise -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-detail-title">Fiche entreprise</span>
+      <button class="btn-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-detail-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Nouvelle entreprise -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Nouvelle entreprise</span>
+      <button class="btn-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info"><span>🤖</span> L'agent IA enrichira automatiquement la fiche via l'API INSEE/Sirene et LinkedIn.</div>
+      <div class="form-group">
+        <label class="form-label">Nom de l'entreprise</label>
+        <input class="form-control" placeholder="Raison sociale">
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">SIRET</label><input class="form-control" placeholder="14 chiffres"></div>
+        <div class="form-group"><label class="form-label">Ville</label><input class="form-control" placeholder="Paris, Lyon…"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Secteur d'activité</label>
+          <select class="form-control">
+            <option>Commerce</option><option>Hôtellerie-Restauration</option>
+            <option>Bâtiment</option><option>Propreté</option>
+            <option>Petite Enfance</option><option>Esthétique</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Taille</label>
+          <select class="form-control">
+            <option>1-9</option><option>10-49</option><option>50-99</option>
+            <option>100-499</option><option>500+</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Contact</label><input class="form-control" placeholder="Prénom Nom"></div>
+        <div class="form-group"><label class="form-label">Fonction</label><input class="form-control" placeholder="DRH, Gérant…"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email pro</label><input class="form-control" type="email"></div>
+        <div class="form-group"><label class="form-label">Téléphone</label><input class="form-control"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Source</label>
+          <select class="form-control">
+            <option>Détection offre Indeed</option><option>Détection France Travail</option>
+            <option>Prospection LinkedIn</option><option>Appel entrant</option>
+            <option>Recommandation</option><option>Partenaire existant</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Conseiller dédié</label>
+          <select class="form-control">
+            <option>Sophie M.</option><option>Thomas B.</option><option>Marie L.</option>
+            <option>Karim D.</option><option>Alex P.</option><option>Pierre G.</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-add')">🤖 Créer & enrichir automatiquement</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('entreprises');
+
+let currentView = 'kanban';
+let filteredEnts = [...COMPANIES];
+
+function toggleView(v) {
+  currentView = v;
+  document.getElementById('view-kanban').style.display = v === 'kanban' ? '' : 'none';
+  document.getElementById('view-table').style.display  = v === 'table'  ? '' : 'none';
+  if (v === 'table') renderTable();
+  else renderKanban();
+}
+
+function filterCompanies() {
+  const q    = document.getElementById('search-ent').value.toLowerCase();
+  const sec  = document.getElementById('f-sector').value;
+  const stg  = document.getElementById('f-stage').value;
+  const sz   = document.getElementById('f-size').value;
+
+  filteredEnts = COMPANIES.filter(e => {
+    const str = `${e.nom} ${e.ville} ${e.contact} ${e.siret}`.toLowerCase();
+    return (!q   || str.includes(q))
+      && (!sec  || e.sector.includes(sec))
+      && (!stg  || e.stage  === stg)
+      && (!sz   || e.size   === sz);
+  });
+  document.getElementById('ent-count').textContent = filteredEnts.length + ' entreprise(s)';
+  if (currentView === 'kanban') renderKanban();
+  else renderTable();
+}
+
+// Key stages for kanban
+const KANBAN_STAGES_E = ['e1','e3','e5','e8','e11','e12','e15','e17'];
+
+function renderKanban() {
+  const board = document.getElementById('kanban-board');
+  board.innerHTML = KANBAN_STAGES_E.map(sid => {
+    const stage = COMPANY_STAGES.find(s => s.id === sid);
+    const cards = filteredEnts.filter(c => c.stage === sid);
+    const isHot = ['e12','e14','e15'].includes(sid);
+    return `
+    <div class="kanban-col${isHot?' hot':''}">
+      <div class="kanban-col-header">
+        <span class="kanban-col-title">${stage.step}. ${stage.label}</span>
+        <span class="kanban-count">${cards.length}</span>
+      </div>
+      ${cards.map(e => `
+        <div class="kanban-card" onclick="openDetail('${e.id}')">
+          <div class="kanban-card-name">🏢 ${e.nom}</div>
+          <div class="kanban-card-meta">
+            <span>${e.sector}</span>
+            <span>📍 ${e.ville}</span>
+            <span>👤 ${e.contact} (${e.role})</span>
+          </div>
+          <div class="kanban-card-footer">
+            <span style="font-size:11px;color:var(--muted);">Taille: ${e.size}</span>
+            <span style="font-size:11px;${e.alternants>0?'color:var(--success);font-weight:600;':'color:var(--muted);'}">
+              ${e.alternants > 0 ? `✓ ${e.alternants} alternant(s)` : 'Aucun alternant'}
+            </span>
+          </div>
+        </div>
+      `).join('')}
+      ${cards.length === 0 ? '<div style="text-align:center;padding:16px 0;font-size:12px;color:var(--muted);">Aucune</div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderTable() {
+  const tbody = document.getElementById('ent-table-body');
+  tbody.innerHTML = filteredEnts.map(e => {
+    const stage = COMPANY_STAGES.find(s => s.id === e.stage);
+    const stepNum = stage?.step || '';
+    return `<tr>
+      <td>
+        <div style="font-weight:600;">${e.nom}</div>
+        <div style="font-size:11px;color:var(--muted);">SIRET: ${e.siret}</div>
+      </td>
+      <td>${e.sector}</td>
+      <td><span class="badge badge-muted">${e.size}</span></td>
+      <td>${e.ville}</td>
+      <td>
+        <div style="font-size:13px;">${e.contact}</div>
+        <div style="font-size:11px;color:var(--muted);">${e.role}</div>
+      </td>
+      <td><span class="badge badge-info" style="font-size:11px;">Ét. ${stepNum} — ${stage?.label}</span></td>
+      <td style="text-align:center;">
+        ${e.alternants > 0
+          ? `<span style="font-weight:700;color:var(--success);">${e.alternants}</span>`
+          : '<span style="color:var(--muted);">0</span>'}
+      </td>
+      <td style="font-size:12px;">${e.conseiller}</td>
+      <td>
+        <button class="btn btn-outline btn-xs" onclick="openDetail('${e.id}')">Voir</button>
+        <button class="btn btn-ghost btn-xs">📞</button>
+        <button class="btn btn-ghost btn-xs">🤖</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openDetail(id) {
+  const e = COMPANIES.find(x => x.id === id);
+  if (!e) return;
+  const stage = COMPANY_STAGES.find(s => s.id === e.stage);
+
+  document.getElementById('modal-detail-title').textContent = e.nom + ' — Fiche entreprise';
+  document.getElementById('modal-detail-body').innerHTML = `
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div>
+        <div style="font-size:20px;font-weight:700;margin-bottom:4px;">🏢 ${e.nom}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">SIRET: ${e.siret} — NAF: ${e.naf}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+          <div><span style="color:var(--muted);min-width:100px;display:inline-block;">🏭 Secteur</span> ${e.sector}</div>
+          <div><span style="color:var(--muted);min-width:100px;display:inline-block;">👥 Taille</span> ${e.size} salariés</div>
+          <div><span style="color:var(--muted);min-width:100px;display:inline-block;">📍 Ville</span> ${e.ville}</div>
+          <div><span style="color:var(--muted);min-width:100px;display:inline-block;">👤 Contact</span> ${e.contact} — ${e.role}</div>
+          <div><span style="color:var(--muted);min-width:100px;display:inline-block;">📧 Email</span> ${e.email}</div>
+          <div><span style="color:var(--muted);min-width:100px;display:inline-block;">📞 Tel.</span> ${e.tel}</div>
+          <div><span style="color:var(--muted);min-width:100px;display:inline-block;">🤝 Conseiller</span> ${e.conseiller}</div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="padding:16px;margin-bottom:12px;">
+          <div style="font-weight:600;margin-bottom:8px;">Statut commercial</div>
+          <div style="font-size:20px;font-weight:800;color:var(--gold);">Étape ${stage?.step}</div>
+          <div style="font-size:14px;">${stage?.label}</div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-${e.alternants>0?'success':'muted'}">
+              ${e.alternants>0 ? `✓ ${e.alternants} alternant(s) actif(s)` : 'Aucun alternant actif'}
+            </span>
+            <span class="badge badge-info">Persona ${e.persona}</span>
+          </div>
+        </div>
+        <div class="alert alert-${e.alternants>=2?'danger':'warning'}" style="margin:0;">
+          <span>⚖️</span>
+          <div>
+            <strong>Maître d'apprentissage</strong><br>
+            <span style="font-size:12px;">Alternants actifs : ${e.alternants}/2 max légal${e.alternants>=2?' — <strong>LIMITE ATTEINTE</strong>':''}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-weight:600;margin-bottom:12px;">Progression pipeline</div>
+    <div class="step-track">
+      ${COMPANY_STAGES.slice(0,10).map(s => {
+        const sNum = parseInt(s.id.replace('e',''));
+        const cNum = parseInt(e.stage.replace('e',''));
+        const cls  = sNum < cNum ? 'done' : sNum === cNum ? 'current' : '';
+        const lineClass = sNum < cNum ? 'done' : '';
+        return `<div class="step-item">
+          <div class="step-dot ${cls}" title="${s.label}">${s.step}</div>
+          ${sNum < 10 ? `<div class="step-line ${lineClass}"></div>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="divider"></div>
+    <div style="font-weight:600;margin-bottom:10px;">Candidats matchés / placés</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Résultats du matching IA pour cette entreprise</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm">📞 Appeler</button>
+      <button class="btn btn-outline btn-sm">📧 Envoyer email</button>
+      <button class="btn btn-outline btn-sm">🔗 LinkedIn</button>
+      <button class="btn btn-gold btn-sm">🤖 Lancer matching</button>
+      <button class="btn btn-outline btn-sm">📄 Générer contrat</button>
+      ${e.alternants >= 2 ? '<span class="badge badge-danger" style="padding:8px 12px;">⛔ Nouveau placement bloqué — limite maître apprentissage</span>' : ''}
+    </div>
+  `;
+  openModal('modal-detail');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+filterCompanies();
+renderKanban();
+</script>
+</body>
+</html>

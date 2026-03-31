@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catalogue Formations — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Catalogue Formations</span>
+      <span class="topbar-sub">20 certifications — 6 entités</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm">📥 Exporter PDF</button>
+      <button class="btn btn-gold btn-sm" onclick="openModal('modal-add')">+ Nouvelle formation</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Filtres -->
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" id="search-form" placeholder="Rechercher une formation…" oninput="filterFormations()" style="padding-left:32px;min-width:220px;">
+      </div>
+      <select class="form-control" id="f-entity" onchange="filterFormations()">
+        <option value="">Toutes entités</option>
+        <option value="pnff">PNFF</option><option value="dbs">DBS Paris</option>
+        <option value="pnbs">PNBS</option><option value="orcea">ORCEA</option>
+        <option value="pnfb">PNFB Paris</option><option value="pba">PBA Paris</option>
+      </select>
+      <select class="form-control" id="f-level" onchange="filterFormations()">
+        <option value="">Tous niveaux</option>
+        <option value="3">Niveau 3 (CAP)</option>
+        <option value="4">Niveau 4 (Bac)</option>
+        <option value="5">Niveau 5 (Bac+2)</option>
+        <option value="7">Niveau 7 (Bac+5)</option>
+      </select>
+      <select class="form-control" id="f-sector" onchange="filterFormations()">
+        <option value="">Tous secteurs</option>
+        <option>Hôtellerie</option><option>Restauration</option><option>Commerce</option>
+        <option>Management</option><option>Bâtiment</option><option>Propreté</option>
+        <option>Petite Enfance</option><option>Esthétique</option>
+      </select>
+      <span id="form-count" class="badge badge-muted">20 formations</span>
+    </div>
+
+    <!-- Résumé par entité -->
+    <div id="entity-summary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;"></div>
+
+    <!-- Grille des formations -->
+    <div id="formations-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;"></div>
+
+  </main>
+</div>
+
+<!-- Modal: Fiche produit détail -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="md-title">Fiche produit</span>
+      <button class="btn-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="md-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Nouvelle formation -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Nouvelle formation</span>
+      <button class="btn-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Intitulé exact</label><input class="form-control" placeholder="TP Conseiller Commercial…"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Code RNCP</label><input class="form-control" placeholder="RNCP00000"></div>
+        <div class="form-group">
+          <label class="form-label">Entité</label>
+          <select class="form-control">
+            <option>PNFF</option><option>DBS Paris</option><option>PNBS</option>
+            <option>ORCEA</option><option>PNFB Paris</option><option>PBA Paris</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Niveau</label>
+          <select class="form-control">
+            <option>Niveau 3 (CAP)</option><option>Niveau 4 (Bac)</option>
+            <option>Niveau 5 (Bac+2)</option><option>Niveau 7 (Bac+5)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-control">
+            <option>Titre Professionnel</option><option>CAP</option>
+            <option>Bachelor</option><option>Master</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Durée (mois)</label><input class="form-control" type="number" placeholder="12"></div>
+        <div class="form-group"><label class="form-label">Secteur</label><input class="form-control" placeholder="Commerce, Bâtiment…"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-add')">Créer la fiche produit</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('formations');
+
+let filtered = [...FORMATIONS];
+
+const LEVEL_COLORS = { 3:'var(--muted)', 4:'var(--info)', 5:'var(--warning)', 7:'var(--success)' };
+const FINANCING = {
+  3: ['OCAPIAT','AKTO','CPF','France Travail','Employeur'],
+  4: ['AKTO','ATLAS','CPF','France Travail','Employeur'],
+  5: ['AKTO','ATLAS','CPF','France Travail','Employeur'],
+  7: ['AKTO','ATLAS','CPF','Employeur'],
+};
+const AIDS = {
+  3: 'Aide employeur : jusqu\'à 6 000 €/an (OCAPIAT/AKTO)',
+  4: 'Aide employeur : jusqu\'à 8 000 €/an (AKTO)',
+  5: 'Aide employeur : jusqu\'à 8 000 €/an (AKTO/ATLAS)',
+  7: 'Aide employeur : jusqu\'à 10 000 €/an (AKTO/ATLAS)',
+};
+
+function filterFormations() {
+  const q   = document.getElementById('search-form').value.toLowerCase();
+  const ent = document.getElementById('f-entity').value;
+  const lvl = document.getElementById('f-level').value;
+  const sec = document.getElementById('f-sector').value;
+
+  filtered = FORMATIONS.filter(f =>
+    (!q   || `${f.name} ${f.rncp} ${f.sector}`.toLowerCase().includes(q))
+    && (!ent || f.entity === ent)
+    && (!lvl || String(f.level) === lvl)
+    && (!sec || f.sector.includes(sec))
+  );
+  document.getElementById('form-count').textContent = filtered.length + ' formation(s)';
+  renderGrid();
+}
+
+function renderEntitySummary() {
+  const summary = document.getElementById('entity-summary');
+  summary.innerHTML = ENTITIES.map(e => {
+    const count = FORMATIONS.filter(f => f.entity === e.id).length;
+    return `<div style="background:white;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="document.getElementById('f-entity').value='${e.id}';filterFormations()">
+      <span class="ebadge ${e.css}">${e.name}</span>
+      <span style="font-size:13px;font-weight:700;">${count}</span>
+      <span style="font-size:12px;color:var(--muted);">formation(s)</span>
+    </div>`;
+  }).join('');
+}
+
+function renderGrid() {
+  document.getElementById('formations-grid').innerHTML = filtered.map(f => {
+    const successColor = f.success >= 85 ? 'var(--success)' : f.success >= 75 ? 'var(--warning)' : 'var(--danger)';
+    return `
+    <div class="card" style="cursor:pointer;transition:box-shadow 0.15s;" onmouseenter="this.style.boxShadow='var(--shadow-md)'" onmouseleave="this.style.boxShadow=''" onclick="openDetail('${f.id}')">
+      <div class="card-header" style="background:linear-gradient(135deg,var(--navy) 0%,#1a3048 100%);">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:white;margin-bottom:4px;">${f.name}</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="ebadge ${entityCss(f.entity)}">${entityName(f.entity)}</span>
+            <span style="font-size:10px;color:rgba(255,255,255,0.6);">${f.type}</span>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:20px;font-weight:800;color:var(--gold);">${f.months}</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.5);">mois</div>
+        </div>
+      </div>
+      <div class="card-body" style="padding:14px 16px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-size:11.5px;font-weight:600;color:${LEVEL_COLORS[f.level]||'var(--text)'};">${f.label}</span>
+          <span style="font-size:11px;color:var(--muted);">${f.rncp}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">🏭 ${f.sector}</div>
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1;text-align:center;padding:8px;background:var(--success-bg);border-radius:var(--radius-sm);">
+            <div style="font-size:18px;font-weight:800;color:${successColor};">${f.success}%</div>
+            <div style="font-size:10px;color:var(--muted);">Réussite</div>
+          </div>
+          <div style="flex:1;text-align:center;padding:8px;background:var(--info-bg);border-radius:var(--radius-sm);">
+            <div style="font-size:18px;font-weight:800;color:var(--info);">${f.insert}%</div>
+            <div style="font-size:10px;color:var(--muted);">Insertion</div>
+          </div>
+          <div style="flex:1;text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+            <div style="font-size:18px;font-weight:800;color:var(--text);">${FORMATIONS.filter(x=>x.entity===f.entity&&x.id!==f.id).length}</div>
+            <div style="font-size:10px;color:var(--muted);">Autres formations</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openDetail(id) {
+  const f = FORMATIONS.find(x => x.id === id);
+  if (!f) return;
+  const fin = FINANCING[f.level] || [];
+  const aids = AIDS[f.level] || '';
+  const relatedCands = CANDIDATES.filter(c => c.formation === id);
+  const progressions = FORMATIONS.filter(x => x.entity === f.entity && x.level > f.level);
+
+  document.getElementById('md-title').textContent = f.name;
+  document.getElementById('md-body').innerHTML = `
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+      <span class="ebadge ${entityCss(f.entity)}" style="font-size:13px;padding:4px 10px;">${entityName(f.entity)}</span>
+      <span class="badge badge-navy">${f.label}</span>
+      <span class="badge badge-muted">${f.type}</span>
+      <span class="badge badge-muted">${f.rncp}</span>
+      <span class="badge badge-gold">${f.months} mois</span>
+      <span class="badge badge-muted">🏭 ${f.sector}</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div>
+        <h4 style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">INDICATEURS CLÉS</h4>
+        <div style="display:flex;gap:12px;margin-bottom:16px;">
+          <div style="flex:1;text-align:center;padding:14px;background:var(--success-bg);border-radius:var(--radius-md);">
+            <div style="font-size:28px;font-weight:800;color:var(--success);">${f.success}%</div>
+            <div style="font-size:11px;color:var(--muted);">Taux de réussite</div>
+          </div>
+          <div style="flex:1;text-align:center;padding:14px;background:var(--info-bg);border-radius:var(--radius-md);">
+            <div style="font-size:28px;font-weight:800;color:var(--info);">${f.insert}%</div>
+            <div style="font-size:11px;color:var(--muted);">Taux d'insertion</div>
+          </div>
+        </div>
+        <h4 style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">CANDIDATS EN COURS</h4>
+        ${relatedCands.length > 0
+          ? relatedCands.map(c => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);">${c.prenom} ${c.nom} <span style="color:var(--muted);font-size:11px;">— ${stageCandLabel(c.stage)}</span></div>`).join('')
+          : '<div style="font-size:13px;color:var(--muted);">Aucun candidat actif sur cette formation</div>'
+        }
+      </div>
+      <div>
+        <h4 style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">FINANCEMENTS ACCEPTÉS</h4>
+        <div class="tags" style="margin-bottom:16px;">${fin.map(x=>`<span class="tag">✓ ${x}</span>`).join('')}</div>
+        <h4 style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">AIDE EMPLOYEUR</h4>
+        <div class="alert alert-success" style="margin-bottom:16px;"><span>💶</span> ${aids}</div>
+        ${progressions.length > 0 ? `
+        <h4 style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">PARCOURS UPSELL</h4>
+        ${progressions.map(p => `<div style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);">⬆️ ${p.name} <span class="badge badge-gold" style="font-size:10px;">${p.label}</span></div>`).join('')}
+        ` : ''}
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm">👤 Voir candidats</button>
+      <button class="btn btn-outline btn-sm">📧 Envoyer fiche aux entreprises</button>
+      <button class="btn btn-gold btn-sm">🤖 Lancer matching auto</button>
+      <button class="btn btn-outline btn-sm">📊 Stats détaillées</button>
+    </div>
+  `;
+  openModal('modal-detail');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+renderEntitySummary();
+filterFormations();
+</script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Communication — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Communication Omnicanale</span>
+      <span class="topbar-sub">Email · SMS · WhatsApp · LinkedIn · Instagram</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-gold btn-sm" onclick="openModal('modal-campaign')">+ Nouvelle campagne</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Canaux actifs -->
+    <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:22px;">
+      <div class="stat-card" style="border-top:3px solid var(--info);">
+        <div style="font-size:24px;margin-bottom:6px;">📧</div>
+        <div class="s-label">Email (Brevo)</div>
+        <div class="s-value" style="font-size:22px;">142</div>
+        <div class="s-change flat">contacts actifs</div>
+        <span class="badge badge-success" style="margin-top:6px;">● Connecté</span>
+      </div>
+      <div class="stat-card" style="border-top:3px solid var(--success);">
+        <div style="font-size:24px;margin-bottom:6px;">💬</div>
+        <div class="s-label">SMS / WhatsApp</div>
+        <div class="s-value" style="font-size:22px;">247</div>
+        <div class="s-change flat">candidats inscrits</div>
+        <span class="badge badge-success" style="margin-top:6px;">● Connecté</span>
+      </div>
+      <div class="stat-card" style="border-top:3px solid #0A66C2;">
+        <div style="font-size:24px;margin-bottom:6px;">🔗</div>
+        <div class="s-label">LinkedIn</div>
+        <div class="s-value" style="font-size:22px;">38</div>
+        <div class="s-change flat">messages envoyés ce mois</div>
+        <span class="badge badge-success" style="margin-top:6px;">● La Growth Machine</span>
+      </div>
+      <div class="stat-card" style="border-top:3px solid #E1306C;">
+        <div style="font-size:24px;margin-bottom:6px;">📸</div>
+        <div class="s-label">Instagram</div>
+        <div class="s-value" style="font-size:22px;">5</div>
+        <div class="s-change flat">posts programmés</div>
+        <span class="badge badge-success" style="margin-top:6px;">● Buffer connecté</span>
+      </div>
+      <div class="stat-card" style="border-top:3px solid var(--warning);">
+        <div style="font-size:24px;margin-bottom:6px;">📞</div>
+        <div class="s-label">VoIP (Ringover)</div>
+        <div class="s-value" style="font-size:22px;">12</div>
+        <div class="s-change flat">appels cette semaine</div>
+        <span class="badge badge-warning" style="margin-top:6px;">⚙ Configuration</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('campagnes',this)">Campagnes email</button>
+      <button class="tab-btn" onclick="switchTab('templates',this)">Templates</button>
+      <button class="tab-btn" onclick="switchTab('sms',this)">SMS / WhatsApp</button>
+      <button class="tab-btn" onclick="switchTab('linkedin',this)">LinkedIn</button>
+      <button class="tab-btn" onclick="switchTab('newsletters',this)">Newsletters</button>
+    </div>
+
+    <!-- Campagnes -->
+    <div id="tab-campagnes">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Campagnes récentes</span>
+          <button class="btn btn-gold btn-sm" onclick="openModal('modal-campaign')">+ Créer</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Campagne</th><th>Type</th><th>Cible</th><th>Envoyés</th><th>Ouvertures</th><th>Clics</th><th>Statut</th><th>Date</th></tr>
+            </thead>
+            <tbody id="campaigns-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Templates -->
+    <div id="tab-templates" style="display:none;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;" id="templates-grid"></div>
+    </div>
+
+    <!-- SMS -->
+    <div id="tab-sms" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">💬 Envoyer un SMS/WhatsApp</span></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Canal</label>
+              <div style="display:flex;gap:10px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="radio" name="canal" value="sms" checked> 📱 SMS</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="radio" name="canal" value="wa"> 💬 WhatsApp Business</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Destinataires</label>
+              <select class="form-control">
+                <option>Tous les candidats en attente de convocation</option>
+                <option>Candidats avec entretien demain</option>
+                <option>Sélection manuelle…</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Template WhatsApp (approuvé Meta)</label>
+              <select class="form-control">
+                <option>RAPPEL_ENTRETIEN — Rappel J-1 entretien entreprise</option>
+                <option>CONVOCATION_ECOLE — Convocation évaluation école</option>
+                <option>DOCUMENT_MANQUANT — Relance document manquant</option>
+                <option>BIENVENUE_CFA — Message d'accueil candidat</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Message</label>
+              <textarea class="form-control" rows="4" placeholder="Bonjour {{prenom}}, rappel de votre entretien demain à {{heure}} chez {{entreprise}}…"></textarea>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;">Variables : {{prenom}}, {{nom}}, {{formation}}, {{entreprise}}, {{date}}, {{heure}}</div>
+            </div>
+            <button class="btn btn-gold" style="width:100%;">📤 Envoyer (0 destinataires sélectionnés)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Historique SMS/WhatsApp</span></div>
+          <div id="sms-history" style="padding:0;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LinkedIn -->
+    <div id="tab-linkedin" style="display:none;">
+      <div class="alert alert-info"><span>🔗</span> Automatisation via <strong>La Growth Machine</strong> — Séquences: invitation → message → relance → offre de profils</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Séquences actives</span></div>
+          <div id="linkedin-sequences" style="padding:0;"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Créer une séquence</span></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Cible</label>
+              <select class="form-control">
+                <option>RH / DRH secteur Commerce (Paris)</option>
+                <option>Gérants PME Bâtiment (Île-de-France)</option>
+                <option>Directeurs Petite Enfance (Paris)</option>
+                <option>Responsables formation (Amiens)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Formation à promouvoir</label>
+              <select class="form-control" id="li-formation"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fréquence max</label>
+              <select class="form-control">
+                <option>1 message / 2 semaines par contact</option>
+                <option>1 message / semaine par contact</option>
+                <option>1 message / mois par contact</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" style="width:100%;">🚀 Lancer la séquence</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Newsletters -->
+    <div id="tab-newsletters" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📰 Newsletter Candidats</span>
+            <span class="badge badge-muted">Mensuelle</span>
+          </div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Générée automatiquement par l'agent IA · Envoi le 1er de chaque mois · 247 abonnés</div>
+            <div class="form-group"><label class="form-label">Thèmes inclus automatiquement</label>
+              <div class="tags">
+                <span class="tag">📚 Actualités formations</span><span class="tag">💼 Offres en cours</span>
+                <span class="tag">⭐ Témoignages diplômés</span><span class="tag">📅 Prochains Job Dating</span>
+                <span class="tag">💡 Conseils candidature</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;">
+              <button class="btn btn-outline" style="flex:1;">👁 Prévisualiser</button>
+              <button class="btn btn-gold" style="flex:1;">🤖 Générer (IA)</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📰 Newsletter Entreprises</span>
+            <span class="badge badge-muted">Mensuelle</span>
+          </div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Générée automatiquement par l'agent IA · Envoi le 5 de chaque mois · 142 abonnés</div>
+            <div class="form-group"><label class="form-label">Thèmes inclus automatiquement</label>
+              <div class="tags">
+                <span class="tag">👤 Nouveaux profils disponibles</span><span class="tag">⚖️ Actus réglementaires</span>
+                <span class="tag">💶 Aides & financement</span><span class="tag">📅 Événements partenaires</span>
+                <span class="tag">📊 Stats secteur</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;">
+              <button class="btn btn-outline" style="flex:1;">👁 Prévisualiser</button>
+              <button class="btn btn-gold" style="flex:1;">🤖 Générer (IA)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header">
+          <span class="card-title">📰 Newsletter Veille Réglementaire</span>
+          <span class="badge badge-muted">Mensuelle · Direction & Partenaires</span>
+        </div>
+        <div class="card-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Résumés rédigés par l'agent IA depuis les sources surveillées (Légifrance, France Compétences, OPCO…) · Validation humaine optionnelle avant envoi</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm">👁 Prévisualiser avril 2026</button>
+            <button class="btn btn-gold btn-sm">🤖 Générer & valider</button>
+            <button class="btn btn-primary btn-sm">📤 Envoyer maintenant</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal: Nouvelle campagne -->
+<div class="modal-overlay" id="modal-campaign">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Nouvelle campagne email</span>
+      <button class="btn-close" onclick="closeModal('modal-campaign')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nom de la campagne</label><input class="form-control" placeholder="Ex: Relance candidats NTC avril"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-control">
+            <option>Prospection entreprises</option><option>Relance candidats</option>
+            <option>Newsletter candidats</option><option>Newsletter entreprises</option>
+            <option>Invitation événement</option><option>Enquête satisfaction</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Entité</label>
+          <select class="form-control">
+            <option>Toutes</option><option>PNFF</option><option>DBS Paris</option>
+            <option>PNBS</option><option>ORCEA</option><option>PNFB Paris</option><option>PBA Paris</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Segment cible</label>
+        <select class="form-control">
+          <option>Candidats en phase matching (non placés)</option>
+          <option>Candidats éligibles sans entretien</option>
+          <option>Entreprises partenaires actives</option>
+          <option>Entreprises inactives depuis 6 mois</option>
+          <option>Alumni — diplômés 2024-2025</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Template</label>
+        <select class="form-control">
+          <option>🤖 Générer avec l'agent IA</option>
+          <option>Template prospection entreprise v3</option>
+          <option>Template relance candidat v2</option>
+          <option>Template invitation Job Dating</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date d'envoi</label><input class="form-control" type="date"></div>
+        <div class="form-group"><label class="form-label">Heure</label><input class="form-control" type="time" value="09:00"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-campaign')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-campaign')">🤖 Créer & générer contenu IA</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('communication');
+
+function switchTab(tab, btn) {
+  ['campagnes','templates','sms','linkedin','newsletters'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+const campaigns = [
+  { name:'Prospection Bâtiment — PNFB Mars', type:'Prospection', target:'PME Bâtiment IDF', sent:87, open:52, click:18, status:'Envoyée', date:'2026-03-25' },
+  { name:'Relance candidats Commerce NTC',    type:'Relance',     target:'Candidats f4/f8', sent:34, open:28, click:12, status:'Envoyée', date:'2026-03-22' },
+  { name:'Newsletter Entreprises Avril 2026', type:'Newsletter',  target:'142 partenaires', sent:0,  open:0,  click:0,  status:'Planifiée',date:'2026-04-05' },
+  { name:'Invitation Job Dating DBS',         type:'Événement',   target:'Cands + Ents',    sent:30, open:24, click:19, status:'Envoyée', date:'2026-03-18' },
+  { name:'Upsell Master MBU — Alumni NTC',    type:'Upsell',      target:'28 diplômés N5',  sent:28, open:19, click:9,  status:'Envoyée', date:'2026-03-15' },
+];
+
+document.getElementById('campaigns-body').innerHTML = campaigns.map(c => {
+  const openRate  = c.sent > 0 ? Math.round(c.open/c.sent*100) : 0;
+  const clickRate = c.sent > 0 ? Math.round(c.click/c.sent*100) : 0;
+  return `<tr>
+    <td style="font-weight:500;">${c.name}</td>
+    <td><span class="badge badge-muted">${c.type}</span></td>
+    <td style="font-size:12px;color:var(--muted);">${c.target}</td>
+    <td>${c.sent > 0 ? c.sent : '—'}</td>
+    <td>${c.sent > 0 ? `<span style="color:${openRate>50?'var(--success)':'var(--warning)'};">${c.open} (${openRate}%)</span>` : '—'}</td>
+    <td>${c.sent > 0 ? `<span style="color:${clickRate>20?'var(--success)':'var(--muted)'};">${c.click} (${clickRate}%)</span>` : '—'}</td>
+    <td><span class="badge badge-${c.status==='Envoyée'?'success':'info'}">${c.status}</span></td>
+    <td style="font-size:12px;color:var(--muted);">${fmtDate(c.date)}</td>
+  </tr>`;
+}).join('');
+
+const templates = [
+  { name:'Email bienvenue candidat', entity:'Toutes', persona:'C1/C2/C3', step:'Étape 2', auto:true },
+  { name:'Convocation entretien école', entity:'Toutes', persona:'Tous', step:'Étape 4', auto:true },
+  { name:'Profil anonymisé — Prospection', entity:'Toutes', persona:'Entreprises', step:'Étape 10', auto:true },
+  { name:'Guide entretien entreprise', entity:'Toutes', persona:'Candidats', step:'Étape 11', auto:true },
+  { name:'Félicitations placement', entity:'Toutes', persona:'Candidats', step:'Étape 13', auto:true },
+  { name:'Demande avis Google My Business', entity:'Toutes', persona:'Diplômés', step:'Étape 17', auto:true },
+  { name:'Enquête à froid 3 mois', entity:'Toutes', persona:'Alumni', step:'Étape 18', auto:true },
+  { name:'Prospection entreprise NTC', entity:'DBS/PNBS/ORCEA', persona:'E1/E2', step:'Étape 3', auto:true },
+];
+
+document.getElementById('templates-grid').innerHTML = templates.map(t => `
+  <div class="card">
+    <div class="card-body" style="padding:16px;">
+      <div style="font-size:14px;font-weight:600;margin-bottom:6px;">📧 ${t.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${t.entity} · ${t.persona}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="badge badge-muted" style="font-size:10px;">${t.step}</span>
+        <span class="badge badge-${t.auto?'success':'muted'}">${t.auto?'🤖 Auto':'👤 Manuel'}</span>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px;">
+        <button class="btn btn-outline btn-xs" style="flex:1;">👁 Aperçu</button>
+        <button class="btn btn-outline btn-xs" style="flex:1;">✏️ Modifier</button>
+      </div>
+    </div>
+  </div>
+`).join('');
+
+const smsHistory = [
+  { type:'SMS',      text:'Rappel entretien demain 9h chez Carrefour Market — PNBS', dest:'12 candidats', date:'Hier 18h' },
+  { type:'WhatsApp', text:'Votre dossier est incomplet. Merci d\'envoyer les docs manquants.', dest:'7 candidats', date:'Hier 14h' },
+  { type:'SMS',      text:'Job Dating Commerce le 15 avril — Confirmez votre présence', dest:'18 candidats', date:'Avant-hier' },
+];
+document.getElementById('sms-history').innerHTML = smsHistory.map(s => `
+  <div style="padding:11px 18px;border-bottom:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+      <span class="badge badge-${s.type==='WhatsApp'?'success':'info'}" style="font-size:10px;">${s.type}</span>
+      <span style="font-size:11px;color:var(--muted);">${s.dest} · ${s.date}</span>
+    </div>
+    <div style="font-size:13px;">${s.text}</div>
+  </div>
+`).join('');
+
+const liSeqs = [
+  { name:'Prospection DRH Commerce Paris', status:'active', contacts:47, sent:23, replied:8 },
+  { name:'Prospection Bâtiment IDF', status:'active', contacts:31, sent:18, replied:4 },
+  { name:'Upsell partenaires NTC → Master', status:'paused', contacts:15, sent:15, replied:6 },
+];
+document.getElementById('linkedin-sequences').innerHTML = liSeqs.map(s => `
+  <div style="padding:12px 18px;border-bottom:1px solid var(--border);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <span style="font-weight:600;font-size:13px;">🔗 ${s.name}</span>
+      <span class="badge badge-${s.status==='active'?'success':'warning'}">${s.status==='active'?'● Actif':'⏸ Pause'}</span>
+    </div>
+    <div style="display:flex;gap:16px;font-size:12px;color:var(--muted);">
+      <span>📋 ${s.contacts} contacts</span>
+      <span>📤 ${s.sent} envoyés</span>
+      <span>💬 ${s.replied} réponses (${Math.round(s.replied/s.sent*100)}%)</span>
+    </div>
+  </div>
+`).join('');
+
+// Populate LinkedIn formation select
+const liForm = document.getElementById('li-formation');
+FORMATIONS.forEach(f => {
+  const o = document.createElement('option');
+  o.textContent = `${entityName(f.entity)} — ${f.name}`;
+  liForm.appendChild(o);
+});
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+</script>
+</body>
+</html>

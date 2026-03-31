@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion Documents — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Gestion Documents</span>
+      <span class="topbar-sub">Checklist 21 documents obligatoires</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge badge-danger">⚠ 23 dossiers incomplets</span>
+      <button class="btn btn-outline btn-sm">📧 Relancer tous les manquants</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Stats -->
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="stat-card">
+        <div class="s-icon green">✅</div>
+        <div class="s-label">Dossiers complets</div>
+        <div class="s-value" style="color:var(--success);">31</div>
+        <div class="s-change flat">Sur 54 actifs</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon gold">📋</div>
+        <div class="s-label">En cours</div>
+        <div class="s-value" style="color:var(--warning);">23</div>
+        <div class="s-change flat">Docs manquants</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon red">🚨</div>
+        <div class="s-label">Bloquants</div>
+        <div class="s-value" style="color:var(--danger);">7</div>
+        <div class="s-change down">Contrat impossible</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon blue">✍️</div>
+        <div class="s-label">En attente signature</div>
+        <div class="s-value">12</div>
+        <div class="s-change flat">Via Yousign</div>
+      </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="form-control" id="search-doc" placeholder="Rechercher un candidat…" oninput="filterDocs()" style="padding-left:32px;min-width:200px;">
+      </div>
+      <select class="form-control" id="f-status" onchange="filterDocs()">
+        <option value="">Tous les dossiers</option>
+        <option value="complete">Complets</option>
+        <option value="incomplete">Incomplets</option>
+        <option value="blocking">Bloquants</option>
+      </select>
+      <select class="form-control" id="f-entity" onchange="filterDocs()">
+        <option value="">Toutes entités</option>
+        <option value="pnff">PNFF</option><option value="dbs">DBS Paris</option>
+        <option value="pnbs">PNBS</option><option value="orcea">ORCEA</option>
+        <option value="pnfb">PNFB Paris</option><option value="pba">PBA Paris</option>
+      </select>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('dossiers',this)">Dossiers candidats</button>
+      <button class="tab-btn" onclick="switchTab('checklist',this)">Checklist 21 documents</button>
+    </div>
+
+    <!-- Tab: Dossiers -->
+    <div id="tab-dossiers">
+      <div id="dossiers-list"></div>
+    </div>
+
+    <!-- Tab: Checklist globale -->
+    <div id="tab-checklist" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Liste des 21 documents obligatoires — Parcours apprenant</span>
+          <span class="badge badge-muted">Arrêté du 12 décembre 2018</span>
+        </div>
+        <div id="checklist-global"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal: Détail dossier -->
+<div class="modal-overlay" id="modal-dossier">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="md-title">Dossier candidat</span>
+      <button class="btn-close" onclick="closeModal('modal-dossier')">✕</button>
+    </div>
+    <div class="modal-body" id="md-body"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('documents');
+
+function switchTab(tab, btn) {
+  ['dossiers','checklist'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Generate doc statuses for each candidate based on their stage step
+function getDocStatus(cand) {
+  const step = parseInt(cand.stage.replace('s',''));
+  const statuses = {};
+  DOCUMENT_CHECKLIST.forEach(doc => {
+    if (doc.n <= cand.docs_ok) statuses[doc.n] = 'ok';
+    else if (doc.n <= cand.docs_total && cand.docs_ok < cand.docs_total) statuses[doc.n] = 'missing';
+    else statuses[doc.n] = 'na';
+  });
+  return statuses;
+}
+
+function filterDocs() {
+  const q   = document.getElementById('search-doc').value.toLowerCase();
+  const st  = document.getElementById('f-status').value;
+  const ent = document.getElementById('f-entity').value;
+
+  const filtered = CANDIDATES.filter(c => {
+    const str = `${c.prenom} ${c.nom}`.toLowerCase();
+    const ratio = c.docs_ok / c.docs_total;
+    const isComplete = ratio === 1;
+    const isBlocking = ratio < 0.5 && ['s13','s14'].includes(c.stage);
+    return (!q   || str.includes(q))
+      && (!ent   || c.entity === ent)
+      && (!st    || (st === 'complete' && isComplete) || (st === 'incomplete' && !isComplete) || (st === 'blocking' && isBlocking));
+  });
+
+  document.getElementById('dossiers-list').innerHTML = filtered.map(c => {
+    const ratio = c.docs_ok / c.docs_total;
+    const pct   = Math.round(ratio * 100);
+    const f     = FORMATIONS.find(x => x.id === c.formation);
+    const isBlocking = ratio < 0.5 && ['s13','s14'].includes(c.stage);
+    const barColor = pct === 100 ? 'green' : pct < 50 ? 'red' : '';
+    return `
+    <div class="card" style="margin-bottom:12px;${isBlocking?'border-left:3px solid var(--danger);':''}">
+      <div style="padding:14px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="openDossier('${c.id}')">
+        <div class="avatar">${initials(c.prenom,c.nom)}</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <span style="font-weight:600;">${c.prenom} ${c.nom}</span>
+            <span class="ebadge ${entityCss(c.entity)}">${entityName(c.entity)}</span>
+            ${isBlocking ? '<span class="badge badge-danger" style="font-size:10px;">🚨 BLOQUANT</span>' : ''}
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${f?.name||'—'} — ${stageCandLabel(c.stage)}</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="prog" style="flex:1;"><div class="prog-fill ${barColor}" style="width:${pct}%;"></div></div>
+            <span style="font-size:12px;font-weight:600;min-width:60px;text-align:right;color:${pct===100?'var(--success)':pct<50?'var(--danger)':'var(--warning)'};">${c.docs_ok}/${c.docs_total} docs</span>
+          </div>
+        </div>
+        <div style="text-align:right;min-width:80px;">
+          <div style="font-size:22px;font-weight:800;color:${pct===100?'var(--success)':pct<50?'var(--danger)':'var(--warning)'};">${pct}%</div>
+          <div style="font-size:10.5px;color:var(--muted);">complétude</div>
+        </div>
+        ${pct < 100 ? `
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();void(0)">📧 Relancer</button>
+        ` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty"><div class="e-icon">📋</div><p>Aucun dossier trouvé</p></div>';
+}
+
+function openDossier(id) {
+  const c = CANDIDATES.find(x => x.id === id);
+  if (!c) return;
+  const f = FORMATIONS.find(x => x.id === c.formation);
+  const statuses = getDocStatus(c);
+  const phases = ['Pré-formation','Entrée','Pendant','Fin'];
+
+  document.getElementById('md-title').textContent = `Dossier — ${c.prenom} ${c.nom}`;
+  document.getElementById('md-body').innerHTML = `
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+      <span class="ebadge ${entityCss(c.entity)}">${entityName(c.entity)}</span>
+      <span class="badge badge-muted">${f?.name||'—'}</span>
+      <span class="badge badge-info">${stageCandLabel(c.stage)}</span>
+      <span class="badge badge-${c.docs_ok===c.docs_total?'success':c.docs_ok<c.docs_total*0.5?'danger':'warning'}">${c.docs_ok}/${c.docs_total} documents</span>
+    </div>
+    ${phases.map(phase => {
+      const docs = DOCUMENT_CHECKLIST.filter(d => d.phase === phase);
+      return `
+      <div style="margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;padding:6px 14px;background:var(--cream);border-radius:var(--radius-sm);">📁 ${phase}</div>
+        ${docs.map(doc => {
+          const st = statuses[doc.n] || 'na';
+          const icon  = st === 'ok'      ? '✓' : st === 'missing' ? '✗' : '—';
+          const cls   = st === 'ok'      ? 'cc-ok' : st === 'missing' ? 'cc-miss' : 'cc-na';
+          const label = st === 'ok'      ? 'Reçu' : st === 'missing' ? 'Manquant' : 'Non applicable';
+          return `
+          <div class="checklist-item">
+            <div class="check-circle ${cls}">${icon}</div>
+            <div style="flex:1;">
+              <span style="font-size:13px;font-weight:500;">${doc.n}. ${doc.name}</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:8px;">${doc.source} ${doc.auto ? '· Auto' : '· Semi-auto'}</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge badge-${st==='ok'?'success':st==='missing'?'danger':'muted'}" style="font-size:10px;">${label}</span>
+              ${st === 'missing' ? `<button class="btn btn-gold btn-xs">Relancer</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('')}
+    <div class="divider"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm">📧 Relancer documents manquants</button>
+      <button class="btn btn-outline btn-sm">📥 Télécharger dossier complet</button>
+      ${c.docs_ok === c.docs_total ? '<span class="badge badge-success" style="padding:8px 12px;">✓ Dossier complet — Passage étape suivante autorisé</span>' : ''}
+    </div>
+  `;
+  openModal('modal-dossier');
+}
+
+// Global checklist
+document.getElementById('checklist-global').innerHTML = (() => {
+  const phases = ['Pré-formation','Entrée','Pendant','Fin'];
+  return phases.map(phase => {
+    const docs = DOCUMENT_CHECKLIST.filter(d => d.phase === phase);
+    return `
+    <div style="padding:0 0 0 0;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 18px 4px;background:var(--cream);">📁 ${phase}</div>
+      ${docs.map(doc => `
+      <div class="checklist-item">
+        <div class="check-circle cc-ok">✓</div>
+        <div style="flex:1;">
+          <span style="font-size:13px;font-weight:500;">${doc.n}. ${doc.name}</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge badge-${doc.auto?'info':'muted'}">${doc.auto ? '🤖 Auto' : '👤 Semi-auto'}</span>
+          <span class="badge badge-muted" style="font-size:10px;">Source : ${doc.source}</span>
+        </div>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+})();
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+filterDocs();
+</script>
+</body>
+</html>

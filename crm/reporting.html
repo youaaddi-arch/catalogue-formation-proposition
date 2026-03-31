@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporting & KPIs — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Reporting & KPIs</span>
+      <span class="topbar-sub">Tableaux de bord — Vue groupe — Promotion 2025–2026</span>
+    </div>
+    <div class="topbar-actions">
+      <select class="form-control" style="width:auto;font-size:12px;padding:5px 10px;">
+        <option>Toutes entités</option>
+        <option>PNFF</option><option>DBS Paris</option><option>PNBS</option>
+        <option>ORCEA</option><option>PNFB Paris</option><option>PBA Paris</option>
+      </select>
+      <button class="btn btn-outline btn-sm">📥 Export PDF</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('commercial',this)">Commercial</button>
+      <button class="tab-btn" onclick="switchTab('candidats',this)">Candidats</button>
+      <button class="tab-btn" onclick="switchTab('entreprises',this)">Entreprises</button>
+      <button class="tab-btn" onclick="switchTab('formation',this)">Formation</button>
+    </div>
+
+    <!-- Tab: Commercial -->
+    <div id="tab-commercial">
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+        <div class="stat-card">
+          <div class="s-icon green">💶</div>
+          <div class="s-label">CA encaissé YTD</div>
+          <div class="s-value">112 k€</div>
+          <div class="s-change up">↑ +18% vs 2025</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon gold">📊</div>
+          <div class="s-label">CA pipeline total</div>
+          <div class="s-value">428 k€</div>
+          <div class="s-change flat">→ 94 contrats actifs</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon blue">📝</div>
+          <div class="s-label">Taux conversion pipeline</div>
+          <div class="s-value">38%</div>
+          <div class="s-change up">↑ +5 pts</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon purple">⏱</div>
+          <div class="s-label">Délai moyen placement</div>
+          <div class="s-value">23 j</div>
+          <div class="s-change up">↓ -4j vs 2025</div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">CA mensuel 2026</span></div>
+          <div class="card-body"><canvas id="chart-ca" style="height:220px;"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Conversions par étape pipeline</span></div>
+          <div class="card-body"><canvas id="chart-funnel" style="height:220px;"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Candidats -->
+    <div id="tab-candidats" style="display:none;">
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+        <div class="stat-card">
+          <div class="s-icon blue">👤</div>
+          <div class="s-label">Candidatures totales 2026</div>
+          <div class="s-value">247</div>
+          <div class="s-change up">↑ +32 vs 2025</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon green">✅</div>
+          <div class="s-label">Placés en alternance</div>
+          <div class="s-value">89</div>
+          <div class="s-change flat">Taux : 76%</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon gold">🎓</div>
+          <div class="s-label">En formation actuellement</div>
+          <div class="s-value">81</div>
+          <div class="s-change flat">Contrats actifs</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon green">🏆</div>
+          <div class="s-label">Taux réussite examens</div>
+          <div class="s-value">83%</div>
+          <div class="s-change up">↑ +4 pts vs 2025</div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Candidatures par entité</span></div>
+          <div class="card-body"><canvas id="chart-cands-entity" style="height:220px;"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Répartition par persona candidat</span></div>
+          <div class="card-body"><canvas id="chart-persona" style="height:220px;"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Taux de placement par entité & formation</span></div>
+        <div class="card-body" id="placement-table"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Entreprises -->
+    <div id="tab-entreprises" style="display:none;">
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+        <div class="stat-card">
+          <div class="s-icon gold">🏢</div>
+          <div class="s-label">Partenaires actifs</div>
+          <div class="s-value">142</div>
+          <div class="s-change up">↑ +22 en 2026</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon green">🔄</div>
+          <div class="s-label">Taux renouvellement</div>
+          <div class="s-value">68%</div>
+          <div class="s-change up">↑ +8 pts</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon blue">👥</div>
+          <div class="s-label">Alternants actifs</div>
+          <div class="s-value">94</div>
+          <div class="s-change flat">Chez 87 entreprises</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon purple">📈</div>
+          <div class="s-label">NPS entreprises</div>
+          <div class="s-value">+67</div>
+          <div class="s-change up">↑ Excellent</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Entreprises par secteur</span></div>
+          <div class="card-body"><canvas id="chart-ent-sector" style="height:220px;"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Entreprises par taille</span></div>
+          <div class="card-body"><canvas id="chart-ent-size" style="height:220px;"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Formation -->
+    <div id="tab-formation" style="display:none;">
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+        <div class="stat-card">
+          <div class="s-icon blue">🎓</div>
+          <div class="s-label">Actions de formation actives</div>
+          <div class="s-value">14</div>
+          <div class="s-change flat">Toutes entités</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon green">📊</div>
+          <div class="s-label">Taux présence moyen</div>
+          <div class="s-value">91%</div>
+          <div class="s-change up">↑ +3 pts vs 2025</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon gold">⭐</div>
+          <div class="s-label">Satisfaction apprenants</div>
+          <div class="s-value">4.3/5</div>
+          <div class="s-change up">↑ Enquête mars 2026</div>
+        </div>
+        <div class="stat-card">
+          <div class="s-icon green">🏆</div>
+          <div class="s-label">Taux réussite global</div>
+          <div class="s-value">83%</div>
+          <div class="s-change up">↑ +4 pts</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Taux de réussite & insertion par formation</span></div>
+        <div class="card-body"><canvas id="chart-success" style="height:300px;"></canvas></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('reporting');
+
+const ENTITY_COLORS = ['#1A4F8A','#1A7340','#D68910','#7D3C98','#C0392B','#6C3483'];
+
+let chartsInit = { commercial: false, candidats: false, entreprises: false, formation: false };
+
+function switchTab(tab, btn) {
+  ['commercial','candidats','entreprises','formation'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!chartsInit[tab]) { initCharts(tab); chartsInit[tab] = true; }
+}
+
+function initCharts(tab) {
+  if (tab === 'commercial') {
+    // CA mensuel
+    new Chart(document.getElementById('chart-ca'), {
+      type: 'line',
+      data: {
+        labels: ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'],
+        datasets: [{
+          label: 'CA 2026 (€)', data: [28000,34000,38400,null,null,null,null,null,null,null,null,null],
+          borderColor: '#C8952A', backgroundColor: 'rgba(200,149,42,0.1)', tension: 0.4, fill: true, borderWidth: 2
+        },{
+          label: 'CA 2025 (€)', data: [22000,27000,34000,38000,35000,42000,18000,12000,45000,48000,44000,39000],
+          borderColor: '#6B7A8D', borderDash: [4,4], tension: 0.4, borderWidth: 1.5, pointRadius: 2
+        }]
+      },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:{size:11}}}}, scales:{y:{beginAtZero:true,ticks:{font:{size:11},callback:v=>(v/1000)+'k€'}},x:{ticks:{font:{size:11}}}} }
+    });
+    // Funnel
+    new Chart(document.getElementById('chart-funnel'), {
+      type: 'bar',
+      data: {
+        labels: ['Candidatures','Éligibles','En matching','Profils envoyés','Entretiens','Placés','Contrats signés'],
+        datasets: [{ label: 'Candidats', data:[247,143,98,72,54,89,94], backgroundColor:'rgba(200,149,42,0.85)', borderRadius:5 }]
+      },
+      options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true,ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}} }
+    });
+  } else if (tab === 'candidats') {
+    new Chart(document.getElementById('chart-cands-entity'), {
+      type:'bar',
+      data: {
+        labels: ENTITIES.map(e=>e.name),
+        datasets: [
+          { label:'Candidatures', data:[42,80,60,35,22,28], backgroundColor: ENTITY_COLORS.map(c=>c+'CC'), borderRadius:5 },
+          { label:'Placés',       data:[18,24,19,11,8,9],   backgroundColor: ENTITY_COLORS, borderRadius:5 }
+        ]
+      },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:{size:11}}}}, scales:{y:{beginAtZero:true,ticks:{font:{size:10}}},x:{ticks:{font:{size:10}}}} }
+    });
+    new Chart(document.getElementById('chart-persona'), {
+      type:'doughnut',
+      data: {
+        labels:['C1 — Primo-entrant','C2 — Reconversion','C3 — Diplômant'],
+        datasets:[{ data:[102,96,49], backgroundColor:['#C8952A','#1A4F8A','#1A7340'], borderWidth:2, borderColor:'#fff' }]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12}}} }
+    });
+    // Placement table
+    document.getElementById('placement-table').innerHTML = ENTITIES.map(e => {
+      const eForms = FORMATIONS.filter(f => f.entity === e.id);
+      return `
+      <div style="margin-bottom:16px;">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;"><span class="ebadge ${e.css}">${e.name}</span></div>
+        ${eForms.map(f => `
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+            <div style="font-size:12.5px;flex:1;">${f.name.substring(0,35)}</div>
+            <div style="min-width:200px;">
+              <div class="prog"><div class="prog-fill green" style="width:${f.insert}%;"></div></div>
+            </div>
+            <div style="font-size:12px;font-weight:700;min-width:80px;text-align:right;">${f.insert}% insertion</div>
+            <div style="font-size:12px;color:var(--muted);min-width:70px;text-align:right;">${f.success}% réussite</div>
+          </div>
+        `).join('')}
+      </div>`;
+    }).join('');
+  } else if (tab === 'entreprises') {
+    new Chart(document.getElementById('chart-ent-sector'), {
+      type:'doughnut',
+      data: {
+        labels:['Commerce','Hôtellerie','Bâtiment','Propreté','Petite Enfance','Esthétique','Autres'],
+        datasets:[{ data:[48,22,28,18,12,8,6], backgroundColor:ENTITY_COLORS.concat(['#95A5A6']), borderWidth:2, borderColor:'#fff' }]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12}}} }
+    });
+    new Chart(document.getElementById('chart-ent-size'), {
+      type:'bar',
+      data: {
+        labels:['1-9','10-49','50-99','100-499','500+'],
+        datasets:[{ label:'Entreprises', data:[28,54,32,18,10], backgroundColor:'#C8952A', borderRadius:5 }]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{font:{size:11}}},x:{ticks:{font:{size:11}}}} }
+    });
+  } else if (tab === 'formation') {
+    const labels = FORMATIONS.slice(0,10).map(f => f.name.substring(0,20)+'…');
+    new Chart(document.getElementById('chart-success'), {
+      type:'bar',
+      data: {
+        labels,
+        datasets: [
+          { label:'Taux réussite (%)',  data: FORMATIONS.slice(0,10).map(f=>f.success), backgroundColor:'#1A7340CC', borderRadius:4 },
+          { label:'Taux insertion (%)', data: FORMATIONS.slice(0,10).map(f=>f.insert),  backgroundColor:'#C8952ACC', borderRadius:4 }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{labels:{font:{size:11}}}},
+        scales:{y:{beginAtZero:true,max:100,ticks:{font:{size:10},callback:v=>v+'%'}},x:{ticks:{font:{size:9},maxRotation:35}}}
+      }
+    });
+  }
+}
+
+// Init commercial tab
+initCharts('commercial');
+chartsInit.commercial = true;
+</script>
+</body>
+</html>

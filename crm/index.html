@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Dashboard</span>
+      <span class="topbar-sub">31 mars 2026 — Vue globale groupe</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge badge-success">● Système opérationnel</span>
+      <button class="btn btn-gold btn-sm">+ Nouveau candidat</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Alertes -->
+    <div class="alert alert-danger">
+      <span>🚨</span>
+      <div><strong>23 dossiers incomplets</strong> — Des documents critiques sont manquants sur des candidats en phase de contractualisation. <a href="documents.html" style="color:inherit;text-decoration:underline;">Voir les dossiers →</a></div>
+    </div>
+    <div class="alert alert-warning">
+      <span>⚠️</span>
+      <div><strong>2 alertes réglementaires haute priorité</strong> — Mise à jour RNCP37098 et modification conditions maître d'apprentissage. <a href="veille.html" style="color:inherit;text-decoration:underline;">Consulter la veille →</a></div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="s-icon blue">👤</div>
+        <div class="s-label">Candidats en pipeline</div>
+        <div class="s-value">247</div>
+        <div class="s-change up">↑ +18 ce mois</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon green">✅</div>
+        <div class="s-label">Candidats placés (2026)</div>
+        <div class="s-value">89</div>
+        <div class="s-change up">↑ Taux placement 76 %</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon gold">🏢</div>
+        <div class="s-label">Entreprises partenaires</div>
+        <div class="s-value">142</div>
+        <div class="s-change up">↑ +7 nouveaux partenaires</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon blue">📝</div>
+        <div class="s-label">Contrats signés (2026)</div>
+        <div class="s-value">94</div>
+        <div class="s-change flat">→ En cours de signature : 12</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon green">💶</div>
+        <div class="s-label">CA mensuel mars 2026</div>
+        <div class="s-value">38 k€</div>
+        <div class="s-change up">↑ +12 % vs mars 2025</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon red">📋</div>
+        <div class="s-label">Documents manquants</div>
+        <div class="s-value" style="color:var(--danger)">23</div>
+        <div class="s-change down">↓ À traiter en urgence</div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid-2" style="margin-bottom:22px;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Pipeline candidats par étape</span>
+          <select class="form-control" style="width:auto;font-size:12px;padding:4px 8px;">
+            <option>Toutes entités</option>
+            <option>DBS Paris</option><option>PNBS</option><option>PNFF</option>
+          </select>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap" style="height:220px;">
+            <canvas id="chartPipeline"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Placements par entité (2026)</span>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap" style="height:220px;">
+            <canvas id="chartEntites"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom row -->
+    <div class="grid-2">
+      <!-- Activité récente -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Activité récente</span>
+          <a href="#" class="btn btn-ghost btn-sm">Tout voir</a>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div id="activity-feed"></div>
+        </div>
+      </div>
+
+      <!-- Prochains événements -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Prochains événements</span>
+          <a href="evenements.html" class="btn btn-ghost btn-sm">Calendrier →</a>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div id="events-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Taux de réussite par entité -->
+    <div class="card" style="margin-top:22px;">
+      <div class="card-header">
+        <span class="card-title">Taux de réussite & insertion — Vue globale</span>
+        <span class="badge badge-muted">Promotion 2025</span>
+      </div>
+      <div class="card-body">
+        <div id="entity-rates"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('index');
+
+// Activity feed
+const activities = [
+  { icon:'👤', text:'<strong>Amara Koné</strong> — Profil envoyé à 3 entreprises', time:'Il y a 10 min', entity:'dbs' },
+  { icon:'🏢', text:'<strong>Crèche Les Petits Pas</strong> — Contrat envoyé pour signature', time:'Il y a 32 min', entity:'pba' },
+  { icon:'✅', text:'<strong>Romain Girard</strong> — Résultat examen enregistré : Reçu', time:'Il y a 1h', entity:'dbs' },
+  { icon:'📋', text:'<strong>Inès Bourgeois</strong> — Candidature reçue (formulaire web)', time:'Il y a 2h', entity:'orcea' },
+  { icon:'🤖', text:'Agent IA — 5 nouvelles offres alternance détectées (Indeed)', time:'Il y a 3h', entity:'all' },
+  { icon:'📧', text:'Newsletter entreprises partenaires envoyée — 142 destinataires', time:'Hier 18h', entity:'all' },
+  { icon:'🎪', text:'Job Dating Commerce Avril — 11/18 candidats confirmés', time:'Hier 14h', entity:'dbs' },
+];
+
+const af = document.getElementById('activity-feed');
+af.innerHTML = activities.map(a => `
+  <div style="display:flex;align-items:flex-start;gap:12px;padding:11px 18px;border-bottom:1px solid var(--border);">
+    <span style="font-size:18px;margin-top:1px;">${a.icon}</span>
+    <div style="flex:1;">
+      <div style="font-size:13px;">${a.text}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">${a.time} <span class="ebadge ${entityCss(a.entity)}" style="margin-left:4px;">${entityName(a.entity)}</span></div>
+    </div>
+  </div>
+`).join('');
+
+// Events list
+const el = document.getElementById('events-list');
+el.innerHTML = EVENTS.slice(0,4).map(ev => `
+  <div style="display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--border);">
+    <div style="text-align:center;min-width:42px;">
+      <div style="font-size:18px;font-weight:800;color:var(--gold);line-height:1;">${new Date(ev.date).getDate()}</div>
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;">${new Date(ev.date).toLocaleString('fr-FR',{month:'short'})}</div>
+    </div>
+    <div style="flex:1;">
+      <div style="font-size:13px;font-weight:600;">${ev.title}</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${ev.time} — ${ev.lieu}</div>
+      <div style="margin-top:4px;">
+        <span class="ebadge ${entityCss(ev.entity)}">${entityName(ev.entity)}</span>
+        <span class="badge badge-muted" style="margin-left:4px;font-size:10px;">${ev.type}</span>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-align:right;">
+      <div>${ev.cands_conf}/${ev.cands_inv}</div>
+      <div>candidats</div>
+    </div>
+  </div>
+`).join('');
+
+// Entity rates
+const ratesData = [
+  { name:'PNFF Paris',  placed:18, total:22, success:86, color:'#1A4F8A' },
+  { name:'DBS Paris',   placed:24, total:30, success:83, color:'#1A7340' },
+  { name:'PNBS',        placed:19, total:25, success:80, color:'#D68910' },
+  { name:'ORCEA',       placed:11, total:15, success:78, color:'#7D3C98' },
+  { name:'PNFB Paris',  placed:21, total:24, success:85, color:'#C0392B' },
+  { name:'PBA Paris',   placed:14, total:16, success:87, color:'#6C3483' },
+];
+document.getElementById('entity-rates').innerHTML = ratesData.map(r => `
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:12px;">
+    <div style="min-width:110px;font-size:13px;font-weight:500;">${r.name}</div>
+    <div style="flex:1;">
+      <div class="prog"><div class="prog-fill" style="width:${r.placed/r.total*100}%;background:${r.color};"></div></div>
+    </div>
+    <div style="font-size:12.5px;color:var(--muted);min-width:80px;">${r.placed}/${r.total} placés</div>
+    <div style="font-size:12.5px;font-weight:700;min-width:50px;text-align:right;color:${r.color};">${r.success}% réussite</div>
+  </div>
+`).join('');
+
+// Chart: Pipeline
+new Chart(document.getElementById('chartPipeline'), {
+  type: 'bar',
+  data: {
+    labels: ['Cand. reçue','Éligible','Matching','Profil envoyé','Entretien','Placé','Contrat','En form.'],
+    datasets: [{
+      label: 'Candidats',
+      data: [42, 31, 28, 22, 18, 14, 11, 81],
+      backgroundColor: '#C8952A',
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#F0EDE8' }, ticks: { font: { size:11 } } },
+      x: { grid: { display: false }, ticks: { font: { size:10 } } }
+    }
+  }
+});
+
+// Chart: By entity
+new Chart(document.getElementById('chartEntites'), {
+  type: 'doughnut',
+  data: {
+    labels: ['PNFF','DBS Paris','PNBS','ORCEA','PNFB','PBA'],
+    datasets: [{
+      data: [18, 24, 19, 11, 21, 14],
+      backgroundColor: ['#1A4F8A','#1A7340','#D68910','#7D3C98','#C0392B','#6C3483'],
+      borderWidth: 2, borderColor: '#fff',
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { font: { size:11 }, boxWidth: 12, padding: 10 } }
+    }
+  }
+});
+</script>
+</body>
+</html>

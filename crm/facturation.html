@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Facturation — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Facturation</span>
+      <span class="topbar-sub">OPCO · Entreprises · Financeurs — Génération automatique ERP</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge badge-danger">3 factures en retard</span>
+      <button class="btn btn-outline btn-sm">📧 Relancer impayés</button>
+      <button class="btn btn-gold btn-sm" onclick="openModal('modal-add')">+ Nouvelle facture</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Alerte ERP -->
+    <div class="alert alert-warning">
+      <span>⚠️</span>
+      <div><strong>Dépendance ERP</strong> — La génération automatique des factures dépend des fonctionnalités natives de l'ERP et de la qualité de son API. Un audit technique est recommandé avant déploiement.</div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px;">
+      <div class="stat-card">
+        <div class="s-icon green">💶</div>
+        <div class="s-label">CA encaissé mars</div>
+        <div class="s-value">38 400 €</div>
+        <div class="s-change up">↑ +12% vs mars 2025</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon gold">⏳</div>
+        <div class="s-label">En attente paiement</div>
+        <div class="s-value" style="color:var(--warning);">15 400 €</div>
+        <div class="s-change flat">4 factures</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon red">🚨</div>
+        <div class="s-label">Litigieux / Retard</div>
+        <div class="s-value" style="color:var(--danger);">5 600 €</div>
+        <div class="s-change down">1 facture — Action requise</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-icon blue">📊</div>
+        <div class="s-label">CA pipeline (à facturer)</div>
+        <div class="s-value">428 000 €</div>
+        <div class="s-change flat">Contrats en cours</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('factures',this)">Factures</button>
+      <button class="tab-btn" onclick="switchTab('relances',this)">Relances auto</button>
+      <button class="tab-btn" onclick="switchTab('opco',this)">OPCO & Financeurs</button>
+    </div>
+
+    <!-- Factures -->
+    <div id="tab-factures">
+      <div class="filter-bar">
+        <select class="form-control" id="f-status" onchange="filterInvoices()">
+          <option value="">Tous statuts</option>
+          <option value="réglée">Réglées</option>
+          <option value="en attente">En attente</option>
+          <option value="litigieuse">Litigieuses</option>
+        </select>
+        <select class="form-control" id="f-type" onchange="filterInvoices()">
+          <option value="">Tous types</option>
+          <option value="OPCO">OPCO</option>
+          <option value="Entreprise">Entreprise</option>
+          <option value="Financeur">Financeur public</option>
+        </select>
+        <span id="inv-count" class="badge badge-muted"></span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="inv-title">Toutes les factures</span>
+          <button class="btn btn-outline btn-sm">📥 Exporter CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>N° Facture</th><th>Client</th><th>Type</th><th>Formation</th><th>Montant</th><th>Statut</th><th>Émission</th><th>Échéance</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="inv-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relances -->
+    <div id="tab-relances" style="display:none;">
+      <div class="card">
+        <div class="card-header"><span class="card-title">⚙️ Configuration des relances automatiques</span></div>
+        <div class="card-body">
+          <div class="alert alert-info"><span>🤖</span> Les relances sont générées automatiquement depuis l'ERP selon les échéances. Elles sont envoyées par email avec copie au conseiller dédié.</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${[
+              ['J+30', 'Première relance amiable', 'Email automatique — Rappel facture impayée', true],
+              ['J+60', 'Deuxième relance', 'Email avec mise en demeure courtoise + appel conseiller', true],
+              ['J+90', 'Relance finale', 'Email formel + notification direction', true],
+              ['J+90+', 'Transmission contentieux', 'Alerte direction pour décision procédure', false],
+            ].map(([delay, title, desc, active]) => `
+              <div style="display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--cream);border-radius:var(--radius-sm);">
+                <div style="font-size:20px;font-weight:800;color:var(--gold);min-width:60px;">${delay}</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;font-size:13.5px;">${title}</div>
+                  <div style="font-size:12px;color:var(--muted);">${desc}</div>
+                </div>
+                <span class="badge badge-${active?'success':'muted'}">${active?'🤖 Auto':'Manuel'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header"><span class="card-title">Relances en cours</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Facture</th><th>Client</th><th>Montant</th><th>Retard</th><th>Dernière relance</th><th>Prochaine action</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>FAC-2026-0201</td>
+                <td style="font-weight:500;">France Travail</td>
+                <td style="font-weight:700;color:var(--danger);">5 600 €</td>
+                <td><span class="badge badge-danger">J+44</span></td>
+                <td style="font-size:12px;color:var(--muted);">Email J+30 — 17/03</td>
+                <td><span class="badge badge-warning">Email J+60 — 15/04</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- OPCO -->
+    <div id="tab-opco" style="display:none;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+        ${[
+          { name:'AKTO', sector:'Commerce, Services', contact:'akto@akto.fr', balance:4800, pending:7200, color:'#1A7340' },
+          { name:'OCAPIAT', sector:'HCR, Propreté, Agriculture', contact:'contact@ocapiat.fr', balance:3200, pending:0, color:'#D68910' },
+          { name:'ATLAS', sector:'Finance, Assurance, Services', contact:'atlas@atlas.fr', balance:0, pending:6400, color:'#1A4F8A' },
+          { name:'France Travail', sector:'Demandeurs d\'emploi', contact:'ft@francetravail.fr', balance:0, pending:5600, color:'#C0392B' },
+        ].map(o => `
+          <div class="card">
+            <div style="background:${o.color};padding:14px 18px;border-radius:var(--radius-md) var(--radius-md) 0 0;">
+              <div style="font-size:16px;font-weight:800;color:white;">${o.name}</div>
+              <div style="font-size:11.5px;color:rgba(255,255,255,0.7);">${o.sector}</div>
+            </div>
+            <div class="card-body" style="padding:14px 18px;">
+              <div style="display:flex;gap:12px;margin-bottom:12px;">
+                <div style="flex:1;text-align:center;padding:10px;background:var(--success-bg);border-radius:var(--radius-sm);">
+                  <div style="font-size:16px;font-weight:800;color:var(--success);">${fmtMoney(o.balance)}</div>
+                  <div style="font-size:10px;color:var(--muted);">Encaissé</div>
+                </div>
+                <div style="flex:1;text-align:center;padding:10px;background:${o.pending>0?'var(--warning-bg)':'var(--cream)'};border-radius:var(--radius-sm);">
+                  <div style="font-size:16px;font-weight:800;color:${o.pending>0?'var(--warning)':'var(--muted)'};">${fmtMoney(o.pending)}</div>
+                  <div style="font-size:10px;color:var(--muted);">En attente</div>
+                </div>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">📧 ${o.contact}</div>
+              <button class="btn btn-outline btn-sm" style="width:100%;">📊 Voir toutes les factures</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal: Nouvelle facture -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Nouvelle facture</span>
+      <button class="btn-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info"><span>ℹ️</span> En production, les factures sont générées automatiquement depuis l'ERP.</div>
+      <div class="form-group"><label class="form-label">Client / Organisme</label><input class="form-control" placeholder="AKTO, Carrefour, France Travail…"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-control">
+            <option>OPCO</option><option>Entreprise</option><option>Financeur public</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Montant HT (€)</label><input class="form-control" type="number" placeholder="0.00"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Formation / Action de formation</label><input class="form-control" placeholder="TP Conseiller Commercial — DBS Paris"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date d'émission</label><input class="form-control" type="date"></div>
+        <div class="form-group"><label class="form-label">Date d'échéance</label><input class="form-control" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-add')">Créer & envoyer</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('facturation');
+
+function switchTab(tab, btn) {
+  ['factures','relances','opco'].forEach(t => document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function filterInvoices() {
+  const st  = document.getElementById('f-status').value;
+  const typ = document.getElementById('f-type').value;
+  const filtered = INVOICES.filter(i =>
+    (!st  || i.status === st)
+    && (!typ || i.type  === typ)
+  );
+  document.getElementById('inv-count').textContent = filtered.length + ' facture(s)';
+  document.getElementById('inv-body').innerHTML = filtered.map(inv => {
+    const statusCls = inv.status === 'réglée' ? 'success' : inv.status === 'en attente' ? 'warning' : 'danger';
+    const isLate = inv.status !== 'réglée' && new Date(inv.due) < new Date();
+    return `<tr>
+      <td style="font-weight:600;font-size:12.5px;">${inv.num}</td>
+      <td style="font-weight:500;">${inv.client}</td>
+      <td><span class="badge badge-muted">${inv.type}</span></td>
+      <td style="font-size:12px;color:var(--muted);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${inv.formation}</td>
+      <td style="font-weight:700;">${fmtMoney(inv.amount)}</td>
+      <td>
+        <span class="badge badge-${statusCls}">${inv.status}</span>
+        ${isLate ? '<span class="badge badge-danger" style="font-size:10px;margin-left:4px;">En retard</span>' : ''}
+      </td>
+      <td style="font-size:12px;color:var(--muted);">${fmtDate(inv.issued)}</td>
+      <td style="font-size:12px;color:${isLate?'var(--danger)':'var(--muted)'};">${fmtDate(inv.due)}</td>
+      <td>
+        <button class="btn btn-outline btn-xs">👁 Voir</button>
+        ${inv.status !== 'réglée' ? '<button class="btn btn-ghost btn-xs">📧 Relancer</button>' : ''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+filterInvoices();
+</script>
+</body>
+</html>

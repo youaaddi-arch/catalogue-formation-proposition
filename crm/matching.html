@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matching IA — CRM Groupe CFA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sidebar-mount"></div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Matching IA</span>
+      <span class="topbar-sub">Agent multicritères — Candidats × Entreprises</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge badge-success">🤖 Agent actif</span>
+      <button class="btn btn-gold btn-sm" onclick="runMatching()">▶ Lancer matching global</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Critères de matching -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <span class="card-title">⚙️ Critères de matching multicritères</span>
+        <button class="btn btn-outline btn-sm">Modifier les poids</button>
+      </div>
+      <div class="card-body" style="padding:14px 20px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
+          ${[
+            ['Secteur d\'activité','Élevé',90],
+            ['Métier / Intitulé poste','Élevé',85],
+            ['Niveau de formation','Élevé',90],
+            ['Localisation / Distance','Élevé',80],
+            ['Rythme d\'alternance','Moyen',65],
+            ['Date de démarrage','Moyen',60],
+            ['Missions / Compétences NLP','Moyen',70],
+            ['Score test positionnement','Moyen',65],
+            ['Mobilité / Permis','Faible',35],
+            ['Langues requises','Variable',50],
+          ].map(([label,poids,val])=>`
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="flex:1;">
+                <div style="font-size:12.5px;font-weight:500;">${label}</div>
+                <div class="score-bar" style="margin-top:4px;">
+                  <div class="score-track"><div class="score-fill ${val>=75?'sf-high':val>=50?'sf-medium':'sf-low'}" style="width:${val}%;"></div></div>
+                  <span class="score-num">${val}%</span>
+                </div>
+              </div>
+              <span class="badge badge-${poids==='Élevé'?'danger':poids==='Moyen'?'warning':'muted'}" style="font-size:10px;">${poids}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('cand-to-ent', this)">Candidats → Entreprises</button>
+      <button class="tab-btn" onclick="switchTab('ent-to-cand', this)">Entreprises → Candidats</button>
+      <button class="tab-btn" onclick="switchTab('history', this)">Historique matchings</button>
+    </div>
+
+    <!-- Tab 1: Candidats vers entreprises -->
+    <div id="tab-cand-to-ent">
+      <div class="filter-bar" style="margin-bottom:16px;">
+        <select class="form-control" id="m-cand" onchange="renderMatchCandToEnt()">
+          <option value="">Sélectionner un candidat…</option>
+        </select>
+        <span class="badge badge-info" id="m-cand-stage"></span>
+      </div>
+      <div id="match-results-cte"></div>
+    </div>
+
+    <!-- Tab 2: Entreprises vers candidats -->
+    <div id="tab-ent-to-cand" style="display:none;">
+      <div class="filter-bar" style="margin-bottom:16px;">
+        <select class="form-control" id="m-ent" onchange="renderMatchEntToCand()">
+          <option value="">Sélectionner une entreprise…</option>
+        </select>
+        <span class="badge badge-info" id="m-ent-stage"></span>
+      </div>
+      <div id="match-results-etc"></div>
+    </div>
+
+    <!-- Tab 3: Historique -->
+    <div id="tab-history" style="display:none;">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Matchings récents</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Candidat</th><th>Entreprise</th><th>Score</th><th>Statut</th><th>Action</th></tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="modal-overlay" id="modal-send">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Envoyer le profil</span>
+      <button class="btn-close" onclick="closeModal('modal-send')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info"><span>🤖</span> L'agent IA va générer automatiquement un email de prospection personnalisé avec le profil anonymisé du candidat.</div>
+      <div class="form-group">
+        <label class="form-label">Destinataire</label>
+        <input class="form-control" id="send-dest" readonly>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Objet email</label>
+        <input class="form-control" id="send-subject" value="Candidat(e) disponible — Alternance">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message (généré par IA)</label>
+        <textarea class="form-control" rows="5" id="send-body"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Canaux d'envoi</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox" checked> 📧 Email</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox"> 🔗 LinkedIn</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;"><input type="checkbox"> 💬 WhatsApp</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-send')">Annuler</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-send')">📤 Envoyer maintenant</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="sidebar.js"></script>
+<script>
+renderSidebar('matching');
+
+// Populate selects
+const candSel = document.getElementById('m-cand');
+CANDIDATES.forEach(c => {
+  const o = document.createElement('option');
+  o.value = c.id;
+  o.textContent = `${c.prenom} ${c.nom} — ${entityName(c.entity)}`;
+  candSel.appendChild(o);
+});
+
+const entSel = document.getElementById('m-ent');
+COMPANIES.forEach(e => {
+  const o = document.createElement('option');
+  o.value = e.id;
+  o.textContent = `${e.nom} — ${e.ville}`;
+  entSel.appendChild(o);
+});
+
+function switchTab(tab, btn) {
+  ['cand-to-ent','ent-to-cand','history'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function calcScore(cand, company) {
+  const f = FORMATIONS.find(x => x.id === cand.formation);
+  if (!f) return 0;
+  let score = 0;
+  // Sector match
+  if (f.sector && company.sector && (f.sector === company.sector || company.sector.includes(f.sector) || f.sector.includes(company.sector))) score += 28;
+  else score += Math.random() * 10;
+  // Level (always compatible if company exists)
+  score += 20;
+  // Location proximity (simplified)
+  if (cand.ville && company.ville && (cand.ville.includes('Paris') && company.ville.includes('Paris'))) score += 20;
+  else score += 8 + Math.floor(Math.random() * 12);
+  // Score test
+  if (cand.score !== null) score += Math.floor(cand.score / 10);
+  else score += 5;
+  // Random variation
+  score += Math.floor(Math.random() * 10);
+  return Math.min(99, Math.max(30, Math.round(score)));
+}
+
+function scoreBadge(s) {
+  const cls = s >= 75 ? 'msb-high' : s >= 50 ? 'msb-medium' : 'msb-low';
+  return `<span class="match-score-badge ${cls}">${s}%</span>`;
+}
+
+function scoreLabel(s) {
+  return s >= 75 ? '🟢 Excellent' : s >= 50 ? '🟡 Bon' : '🔴 Faible';
+}
+
+function renderMatchCandToEnt() {
+  const cid = document.getElementById('m-cand').value;
+  const container = document.getElementById('match-results-cte');
+  document.getElementById('m-cand-stage').textContent = '';
+  if (!cid) { container.innerHTML = '<div class="empty"><div class="e-icon">🤖</div><p>Sélectionner un candidat pour afficher les entreprises matchantes</p></div>'; return; }
+
+  const cand = CANDIDATES.find(c => c.id === cid);
+  const stage = stageCandLabel(cand.stage);
+  document.getElementById('m-cand-stage').textContent = `Étape actuelle : ${stage}`;
+
+  const f = FORMATIONS.find(x => x.id === cand.formation);
+  const results = COMPANIES.map(e => ({ ...e, score: calcScore(cand, e) }))
+    .sort((a,b) => b.score - a.score);
+
+  container.innerHTML = `
+    <div class="alert alert-success" style="margin-bottom:16px;">
+      <span>🤖</span>
+      <div>Matching lancé pour <strong>${cand.prenom} ${cand.nom}</strong> — Formation : <strong>${f?.name||'—'}</strong> — ${results.length} entreprises analysées</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;">
+      ${results.slice(0,6).map(e => `
+        <div class="card">
+          <div class="card-body" style="padding:16px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+              <div>
+                <div style="font-size:14px;font-weight:700;">${e.nom}</div>
+                <div style="font-size:12px;color:var(--muted);">${e.sector} — ${e.ville}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Contact: ${e.contact} (${e.role})</div>
+              </div>
+              ${scoreBadge(e.score)}
+            </div>
+            <div style="font-size:12px;margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span>Secteur</span>
+                <span style="color:${f&&(e.sector.includes(f.sector)||f.sector.includes(e.sector))?'var(--success)':'var(--warning)'};">
+                  ${f&&(e.sector.includes(f.sector)||f.sector.includes(e.sector))?'✓ Compatible':'~ Proche'}
+                </span>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span>Alternants actuels</span>
+                <span style="color:${e.alternants>=2?'var(--danger)':'var(--success)'};">${e.alternants}/2 ${e.alternants>=2?'⛔':''}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <span>Étape pipeline</span>
+                <span style="color:var(--muted);">${stageCompLabel(e.stage)}</span>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${scoreLabel(e.score)}</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-gold btn-sm" style="flex:1;" onclick="openSend('${e.contact}','${e.email}','${cand.prenom} ${cand.nom}','${f?.name||''}')" ${e.alternants>=2?'disabled':''}>
+                📤 Envoyer profil
+              </button>
+              <button class="btn btn-outline btn-sm">📞</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderMatchEntToCand() {
+  const eid = document.getElementById('m-ent').value;
+  const container = document.getElementById('match-results-etc');
+  document.getElementById('m-ent-stage').textContent = '';
+  if (!eid) { container.innerHTML = '<div class="empty"><div class="e-icon">🤖</div><p>Sélectionner une entreprise pour afficher les candidats matchants</p></div>'; return; }
+
+  const ent = COMPANIES.find(e => e.id === eid);
+  document.getElementById('m-ent-stage').textContent = `Étape : ${stageCompLabel(ent.stage)}`;
+
+  const results = CANDIDATES.map(c => ({ ...c, score: calcScore(c, ent) }))
+    .filter(c => !['s13','s14','s15','s16','s17','s18','s19'].includes(c.stage))
+    .sort((a,b) => b.score - a.score);
+
+  container.innerHTML = `
+    <div class="alert alert-success" style="margin-bottom:16px;">
+      <span>🤖</span>
+      <div>Matching lancé pour <strong>${ent.nom}</strong> — ${results.length} candidats disponibles analysés</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;">
+      ${results.slice(0,6).map(c => {
+        const f = FORMATIONS.find(x => x.id === c.formation);
+        return `
+        <div class="card">
+          <div class="card-body" style="padding:16px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="avatar">${initials(c.prenom,c.nom)}</div>
+                <div>
+                  <div style="font-size:14px;font-weight:700;">${c.prenom} ${c.nom}</div>
+                  <div style="font-size:11.5px;color:var(--muted);">${c.age} ans — ${c.ville}</div>
+                  <span class="ebadge ${entityCss(c.entity)}">${entityName(c.entity)}</span>
+                </div>
+              </div>
+              ${scoreBadge(c.score)}
+            </div>
+            <div style="font-size:13px;margin-bottom:10px;color:var(--muted);">🎓 ${f?.name||'—'}</div>
+            <div style="font-size:12px;margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+                <span>Test positionnement</span>
+                <strong>${c.score !== null ? c.score + '/100' : 'N/A'}</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <span>Étape pipeline</span>
+                <span style="color:var(--muted);font-size:11px;">${stageCandLabel(c.stage)}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-gold btn-sm" style="flex:1;" onclick="openSend('${ent.contact}','${ent.email}','${c.prenom} ${c.nom}','${f?.name||''}')">📤 Envoyer profil</button>
+              <button class="btn btn-outline btn-sm">👤 Voir fiche</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+// History data
+const historyData = [
+  { date:'2026-03-30', cand:'Youssef Benali', ent:'Groupe Carrefour Market', score:87, status:'Entretien planifié' },
+  { date:'2026-03-28', cand:'Tom Dupont',      ent:'Entreprise BATIPRO',     score:82, status:'Candidat placé' },
+  { date:'2026-03-25', cand:'Léa Martin',      ent:'Réseau Mobile+',         score:75, status:'Profil envoyé' },
+  { date:'2026-03-22', cand:'Samira Aït-Said', ent:'Conseil AMCO SARL',      score:69, status:'Attente retour' },
+  { date:'2026-03-20', cand:'Amara Koné',      ent:'GS Pro Solutions',       score:45, status:'Refusé' },
+];
+
+document.getElementById('history-body').innerHTML = historyData.map(h => `
+  <tr>
+    <td style="font-size:12px;color:var(--muted);">${fmtDate(h.date)}</td>
+    <td style="font-weight:500;">${h.cand}</td>
+    <td>${h.ent}</td>
+    <td>${scoreBadge(h.score)}</td>
+    <td><span class="badge badge-${h.status.includes('placé')?'success':h.status.includes('Refusé')?'danger':'info'}">${h.status}</span></td>
+    <td><button class="btn btn-ghost btn-xs">Voir</button></td>
+  </tr>
+`).join('');
+
+function openSend(contact, email, candName, formName) {
+  document.getElementById('send-dest').value = `${contact} <${email}>`;
+  document.getElementById('send-body').value = `Bonjour ${contact},\n\nNous avons le plaisir de vous présenter un(e) candidat(e) disponible pour une alternance en ${formName}.\n\nProfil : disponible sur simple demande — anonymisé RGPD.\n\nCe candidat correspond à vos besoins de recrutement. N'hésitez pas à nous contacter.\n\nCordialement,\nL'équipe CFA`;
+  openModal('modal-send');
+}
+
+function runMatching() {
+  const btn = document.querySelector('.topbar-actions .btn-gold');
+  btn.textContent = '⏳ Matching en cours…';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.textContent = '✓ Matching terminé — 12 nouveaux résultats';
+    btn.style.background = 'var(--success)';
+    setTimeout(() => { btn.textContent = '▶ Lancer matching global'; btn.disabled = false; btn.style.background = ''; }, 3000);
+  }, 2000);
+}
+
+// Init
+document.getElementById('match-results-cte').innerHTML = '<div class="empty"><div class="e-icon">🤖</div><p>Sélectionner un candidat pour afficher les entreprises matchantes</p></div>';
+document.getElementById('match-results-etc').innerHTML = '<div class="empty"><div class="e-icon">🤖</div><p>Sélectionner une entreprise pour afficher les candidats matchants</p></div>';
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+</script>
+</body>
+</html>
